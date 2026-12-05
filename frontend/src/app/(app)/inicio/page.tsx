@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { usePerfil } from "@/lib/sesion";
 import { fecha, hora, lempiras, numero, NOMBRE_ROL } from "@/lib/formato";
 import { Aviso, Boton, Cargando, Encabezado, Etiqueta, Indicador, Tarjeta, Vacio } from "@/components/ui";
+import { AvisoFacturacion, type EstadoFacturacion } from "@/components/avisos";
 import { BarrasHorizontales, GraficoBarras } from "@/components/grafico";
 
 interface DatosInicio {
@@ -20,8 +21,10 @@ interface DatosInicio {
   num_productos: number;
   ventas_7_dias?: { dia: string; ventas: number }[];
   top_productos?: { nombre: string; cantidad: number; total: number }[];
-  mes?: { ventas: number; compras: number; planilla: number; ganancia: number };
+  mes?: { ventas: number; ventas_sin_isv: number; costo_vendido: number; ganancia_bruta: number; planilla: number; gastos: number; ganancia: number };
   cierres_pendientes?: number;
+  cierres_con_faltante?: number;
+  facturacion: EstadoFacturacion;
   documentos_por_vencer?: { id: number; titulo: string; fecha_vencimiento: string }[];
 }
 
@@ -57,6 +60,10 @@ export default function Inicio() {
         }
       />
 
+      {perfil.rol !== "atencion_cliente" && <AvisoFacturacion f={d.facturacion} admin={admin} />}
+      {admin && !!d.cierres_con_faltante && (
+        <Aviso>Hay {d.cierres_con_faltante} {d.cierres_con_faltante === 1 ? "cierre de caja" : "cierres de caja"} con faltante pendiente de revisar. <Link href="/caja/cierre" className="font-semibold underline">Revisar</Link></Aviso>
+      )}
       <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 ${admin ? "xl:grid-cols-5" : "xl:grid-cols-3"}`}>
         {perfil.rol !== "atencion_cliente" && (
           <Indicador etiqueta="Ventas de hoy" valor={lempiras(d.ventas_hoy)} detalle={`${d.num_ventas_hoy} cobros`} icono={<Banknote />} />
@@ -65,7 +72,7 @@ export default function Inicio() {
         <Indicador etiqueta="Existencias bajas" valor={d.num_existencias_bajas} detalle={`de ${numero(d.num_productos)} productos activos`} icono={<AlertTriangle />} tono="rose" />
         {admin && d.mes && (
           <Indicador etiqueta="Ganancia del mes" valor={lempiras(d.mes.ganancia)}
-            detalle={`Ventas ${lempiras(d.mes.ventas)} − compras ${lempiras(d.mes.compras)} − planilla ${lempiras(d.mes.planilla)}`}
+            detalle={`Ventas sin ISV ${lempiras(d.mes.ventas_sin_isv)} − costo ${lempiras(d.mes.costo_vendido)} − planilla y gastos ${lempiras(Number(d.mes.planilla) + Number(d.mes.gastos))}`}
             icono={<TrendingUp />} tono={d.mes.ganancia >= 0 ? "sky" : "rose"} />
         )}
         {admin && (

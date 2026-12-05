@@ -3,16 +3,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { History, Package, Pencil, Plus, Tag } from "lucide-react";
 import { api, enviar } from "@/lib/api";
-import { fechaHora, lempiras } from "@/lib/formato";
-import { existencia, type Categoria, type Producto } from "@/lib/tipos";
+import { fecha, fechaHora, hoy, lempiras } from "@/lib/formato";
+import { existencia, NOMBRE_IMPUESTO, ofertaVigente, type Categoria, type Producto } from "@/lib/tipos";
 import {
   Aviso, Boton, Buscador, Campo, Cargando, Encabezado, Entrada, Etiqueta, Indicador, Modal, Selector, Tabla, Tarjeta, Td, Vacio,
 } from "@/components/ui";
 
 const VACIO = {
   codigo: "", nombre: "", categoria_id: "", unidad: "unidad", precio_individual: "", precio_mayor: "",
-  cantidad_minima_mayor: "12", stock_minimo: "0", activo: true,
+  cantidad_minima_mayor: "12", stock_minimo: "0", activo: true, tipo_impuesto: "gravado_15", costo_promedio: "0",
+  precio_oferta: "", oferta_hasta: "", equivalente_id: "", proxima_llegada: "",
 };
+
+/** Margen sobre el precio sin ISV. */
+function margen(p: { precio: number; costo: number; tipo_impuesto: string }) {
+  const tasa = p.tipo_impuesto === "gravado_15" ? 0.15 : p.tipo_impuesto === "gravado_18" ? 0.18 : 0;
+  const sinIsv = p.precio / (1 + tasa);
+  return sinIsv > 0 ? ((sinIsv - p.costo) / sinIsv) * 100 : 0;
+}
 type Form = typeof VACIO;
 
 export default function Productos() {
@@ -69,7 +77,7 @@ export default function Productos() {
           </label>
         </div>
         {!productos ? <Cargando /> : (
-          <Tabla columnas={["Producto", "Categoría", "Precio individual", "Precio por mayor", "Existencias", "Estado", ""]}
+          <Tabla columnas={["Producto", "Categoría", "Impuesto", "Precio individual", "Precio por mayor", "Costo y margen", "Existencias", "Estado", ""]}
             vacio={lista.length === 0 && <Vacio icono={<Package />} titulo="No hay productos" texto="Agrega el primero con «Nuevo producto»."
               accion={<Boton icono={<Plus className="size-4" />} onClick={() => setEditando("nuevo")}>Nuevo producto</Boton>} />}>
             {lista.map((p) => {
@@ -78,8 +86,17 @@ export default function Productos() {
                 <tr key={p.id} className="hover:bg-slate-50">
                   <Td><p className="font-medium">{p.nombre}</p><p className="text-xs text-slate-500">{p.codigo ? `Código ${p.codigo} · ` : ""}{p.unidad}</p></Td>
                   <Td className="text-slate-600">{p.categorias?.nombre ?? "—"}</Td>
-                  <Td className="tabular font-medium">{lempiras(p.precio_individual)}</Td>
+                  <Td><Etiqueta tono={p.tipo_impuesto === "exento" ? "gris" : "azul"}>{NOMBRE_IMPUESTO[p.tipo_impuesto]}</Etiqueta></Td>
+                  <Td className="tabular font-medium">{lempiras(p.precio_individual)}
+                    {ofertaVigente(p, hoy()) && <span className="block text-xs font-normal text-violet-700">Oferta {lempiras(p.precio_oferta)}{p.oferta_hasta ? ` hasta ${fecha(p.oferta_hasta)}` : ""}</span>}</Td>
                   <Td className="tabular">{lempiras(p.precio_mayor)}<span className="block text-xs text-slate-500">desde {p.cantidad_minima_mayor} u.</span></Td>
+                  <Td className="tabular">
+                    {Number(p.costo_promedio) > 0 ? (() => {
+                      const m = margen({ precio: Number(p.precio_mayor), costo: Number(p.costo_promedio), tipo_impuesto: p.tipo_impuesto });
+                      return <>{lempiras(p.costo_promedio)}<span className={`block text-xs ${m < 0 ? "font-semibold text-red-600" : m < 10 ? "text-amber-700" : "text-slate-500"}`}>
+                        {m < 0 ? "Pierde en precio por mayor" : `Margen ${m.toFixed(0)} % (por mayor)`}</span></>;
+                    })() : <span className="text-xs text-slate-400">Sin costo</span>}
+                  </Td>
                   <Td><Etiqueta tono={hay <= 0 ? "rojo" : hay <= p.stock_minimo ? "ambar" : "verde"}>{hay} {hay <= p.stock_minimo && `(mín. ${p.stock_minimo})`}</Etiqueta></Td>
                   <Td>{p.activo ? <Etiqueta tono="verde">Activo</Etiqueta> : <Etiqueta>Inactivo</Etiqueta>}</Td>
                   <Td className="whitespace-nowrap text-right">
@@ -93,7 +110,7 @@ export default function Productos() {
         )}
       </Tarjeta>
 
-      <FormProducto producto={editando} categorias={categorias} onCerrar={() => setEditando(null)}
+      <FormProducto producto={editando} categorias={categorias} productos={productos ?? []} onCerrar={() => setEditando(null)}
         onGuardado={(m) => { setEditando(null); setExito(m); cargar(); }} />
       <Historial producto={historial} onCerrar={() => setHistorial(null)} />
       <NuevaCategoria abierto={nuevaCat} onCerrar={() => setNuevaCat(false)} onCreada={(c) => { setCategorias((x) => [...x, c]); setExito(`Categoría «${c.nombre}» creada`); }} />
@@ -101,8 +118,8 @@ export default function Productos() {
   );
 }
 
-function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
-  producto: Producto | "nuevo" | null; categorias: Categoria[]; onCerrar: () => void; onGuardado: (m: string) => void;
+function FormProducto({ producto, categorias, productos, onCerrar, onGuardado }: {
+  producto: Producto | "nuevo" | null; categorias: Categoria[]; productos: Producto[]; onCerrar: () => void; onGuardado: (m: string) => void;
 }) {
   const [f, setF] = useState<Form>(VACIO);
   const [error, setError] = useState("");
@@ -116,6 +133,9 @@ function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
       codigo: producto.codigo ?? "", nombre: producto.nombre, categoria_id: producto.categoria_id ? String(producto.categoria_id) : "",
       unidad: producto.unidad, precio_individual: String(producto.precio_individual), precio_mayor: String(producto.precio_mayor),
       cantidad_minima_mayor: String(producto.cantidad_minima_mayor), stock_minimo: String(producto.stock_minimo), activo: producto.activo,
+      tipo_impuesto: producto.tipo_impuesto, costo_promedio: String(producto.costo_promedio ?? 0),
+      precio_oferta: producto.precio_oferta ? String(producto.precio_oferta) : "", oferta_hasta: producto.oferta_hasta ?? "",
+      equivalente_id: producto.equivalente_id ? String(producto.equivalente_id) : "", proxima_llegada: producto.proxima_llegada ?? "",
     });
   }, [producto]);
 
@@ -125,7 +145,13 @@ function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
       ...f, categoria_id: f.categoria_id ? Number(f.categoria_id) : null,
       precio_individual: Number(f.precio_individual), precio_mayor: Number(f.precio_mayor),
       cantidad_minima_mayor: Number(f.cantidad_minima_mayor), stock_minimo: Number(f.stock_minimo),
+      costo_promedio: Number(f.costo_promedio || 0), precio_oferta: f.precio_oferta ? Number(f.precio_oferta) : null,
+      oferta_hasta: f.oferta_hasta || null, equivalente_id: f.equivalente_id ? Number(f.equivalente_id) : null,
+      proxima_llegada: f.proxima_llegada || null,
     };
+    const m = margen({ precio: cuerpo.precio_mayor, costo: cuerpo.costo_promedio, tipo_impuesto: f.tipo_impuesto });
+    if (cuerpo.costo_promedio > 0 && m < 0 &&
+        !window.confirm("El precio por mayor queda por debajo del costo (sin ISV). ¿Guardar de todos modos?")) { setGuardando(false); return; }
     try {
       if (nuevo) await enviar("/productos", cuerpo);
       else await enviar(`/productos/${(producto as Producto).id}`, cuerpo, "PATCH");
@@ -154,7 +180,39 @@ function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
           <Campo etiqueta="Precio individual (L)"><Entrada required type="number" step="0.01" min="0.01" value={f.precio_individual} onChange={set("precio_individual")} className="tabular" /></Campo>
           <Campo etiqueta="Precio por mayor (L)"><Entrada required type="number" step="0.01" min="0.01" value={f.precio_mayor} onChange={set("precio_mayor")} className="tabular" /></Campo>
           <Campo etiqueta="Por mayor desde" ayuda="Unidades"><Entrada required type="number" min="1" value={f.cantidad_minima_mayor} onChange={set("cantidad_minima_mayor")} /></Campo>
+          <Campo etiqueta="Impuesto (ISV)" ayuda="Los precios ya incluyen el ISV">
+            <Selector value={f.tipo_impuesto} onChange={set("tipo_impuesto")}>
+              <option value="gravado_15">Gravado 15 %</option>
+              <option value="gravado_18">Gravado 18 % (bebidas alcohólicas, cigarrillos)</option>
+              <option value="exento">Exento (canasta básica, medicinas)</option>
+            </Selector>
+          </Campo>
+          <Campo etiqueta="Costo (L, sin ISV)" ayuda="Se actualiza solo con cada compra">
+            <Entrada type="number" step="0.01" min="0" value={f.costo_promedio} onChange={set("costo_promedio")} className="tabular" />
+          </Campo>
+          <div className="flex items-end pb-2 text-sm text-slate-600">
+            {Number(f.costo_promedio) > 0 && Number(f.precio_mayor) > 0 && (() => {
+              const m = margen({ precio: Number(f.precio_mayor), costo: Number(f.costo_promedio), tipo_impuesto: f.tipo_impuesto });
+              return <span className={m < 0 ? "font-semibold text-red-600" : ""}>Margen por mayor: {m.toFixed(1)} %</span>;
+            })()}
+          </div>
         </div>
+        <details className="rounded-xl border border-slate-200 p-4" open={!!(f.precio_oferta || f.equivalente_id || f.proxima_llegada)}>
+          <summary className="cursor-pointer text-sm font-medium text-slate-700">Oferta, producto equivalente y próxima llegada</summary>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Campo etiqueta="Precio de oferta (L)" ayuda="Temporada especial. Déjalo vacío si no hay oferta">
+              <Entrada type="number" step="0.01" min="0" value={f.precio_oferta} onChange={set("precio_oferta")} className="tabular" />
+            </Campo>
+            <Campo etiqueta="Oferta válida hasta" ayuda="Vacío = sin fecha de fin"><Entrada type="date" value={f.oferta_hasta} onChange={set("oferta_hasta")} /></Campo>
+            <Campo etiqueta="Producto equivalente" ayuda="Se ofrece cuando este se agota">
+              <Selector value={f.equivalente_id} onChange={set("equivalente_id")}>
+                <option value="">Ninguno</option>
+                {productos.filter((x) => x.activo && (producto === "nuevo" || x.id !== producto?.id)).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+              </Selector>
+            </Campo>
+            <Campo etiqueta="Próxima llegada" ayuda="Para informar al cliente cuando está agotado"><Entrada type="date" value={f.proxima_llegada} onChange={set("proxima_llegada")} /></Campo>
+          </div>
+        </details>
         {!nuevo && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} className="accent-emerald-600" />

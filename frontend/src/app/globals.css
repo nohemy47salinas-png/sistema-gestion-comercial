@@ -37,3 +37,24 @@ body {
     display: none !important;
   }
 }
+
+/* Factura en impresora térmica de 80 mm: original y copia en tiras separadas */
+@page ticket {
+  size: 80mm auto;
+  margin: 2mm;
+}
+@media print {
+  .ticket {
+    page: ticket;
+    width: 76mm !important;
+  }
+  .ticket .copia {
+    break-before: page;
+  }
+}
+
+/* Foco visible para quien usa teclado */
+:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}

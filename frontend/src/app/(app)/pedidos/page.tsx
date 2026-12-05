@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Minus, Package, Plus, ShoppingCart, Trash2, UserPlus, X, XCircle } from "lucide-react";
 import { api, enviar } from "@/lib/api";
-import { fechaHora, lempiras } from "@/lib/formato";
-import { existencia, nombreCliente, precioSegunCantidad, type Categoria, type Cliente, type Pedido, type Producto } from "@/lib/tipos";
+import { fecha, fechaHora, hoy, lempiras } from "@/lib/formato";
+import { existencia, nombreCliente, ofertaVigente, precioSegunCantidad, type Categoria, type Cliente, type Pedido, type Producto } from "@/lib/tipos";
 import { DetallePedido, NuevoCliente } from "@/components/pedidos";
 import {
-  Aviso, Boton, Buscador, Cargando, cx, Encabezado, Entrada, ESTADO_PEDIDO, Etiqueta, Modal, Pestanas, Selector, Tabla, Tarjeta, Td, Vacio,
+  Aviso, Boton, Buscador, Cargando, Confirmar, cx, Encabezado, Entrada, ESTADO_PEDIDO, Etiqueta, Modal, Pestanas, Selector, Tabla, Tarjeta, Td, Vacio,
 } from "@/components/ui";
 
 type Vista = "nuevo" | "lista";
@@ -63,8 +63,8 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
   const lineas = useMemo(() => [...carrito.entries()].map(([id, cantidad]) => {
     const p = productos?.find((x) => x.id === id);
     if (!p) return null;
-    const { mayor, precio } = precioSegunCantidad(p, cantidad);
-    return { p, cantidad, mayor, precio, subtotal: precio * cantidad };
+    const { mayor, oferta, precio } = precioSegunCantidad(p, cantidad, hoy());
+    return { p, cantidad, mayor, oferta, precio, subtotal: precio * cantidad };
   }).filter((l) => l !== null), [carrito, productos]);
   const total = lineas.reduce((s, l) => s + l.subtotal, 0);
   const unidades = lineas.reduce((s, l) => s + l.cantidad, 0);
@@ -109,11 +109,8 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
 
           <div className="shrink-0 space-y-2 border-b border-slate-100 p-4">
             <div className="flex gap-2">
-              <Selector value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
-                <option value="">Consumidor final / sin registrar</option>
-                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.rtn ? ` · RTN ${c.rtn}` : ""}</option>)}
-              </Selector>
-              <Boton variante="secundario" onClick={() => setNuevoCliente(true)} title="Registrar cliente" icono={<UserPlus className="size-4" />} />
+              <BuscarCliente clientes={clientes} valor={clienteId} onCambio={setClienteId} />
+              <Boton variante="secundario" onClick={() => setNuevoCliente(true)} title="Registrar cliente" aria-label="Registrar cliente nuevo" icono={<UserPlus className="size-4" />} />
             </div>
             {!clienteId && <Entrada placeholder="Nombre del cliente (opcional)" value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} />}
           </div>
@@ -128,20 +125,20 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{l.p.nombre}</p>
                       <p className="tabular text-xs text-slate-500">
-                        {lempiras(l.precio)} c/u {l.mayor && <Etiqueta tono="azul">Por mayor</Etiqueta>}
+                        {lempiras(l.precio)} c/u {l.mayor && <Etiqueta tono="azul">Por mayor</Etiqueta>}{l.oferta && <Etiqueta tono="violeta">Oferta</Etiqueta>}
                       </p>
                     </div>
                     <p className="tabular text-sm font-semibold">{lempiras(l.subtotal)}</p>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <button onClick={() => cambiar(l.p.id, l.cantidad - 1)} className="grid size-10 place-items-center rounded-lg bg-slate-100 sm:size-8 text-slate-600 hover:bg-slate-200"><Minus className="size-4" /></button>
-                    <input value={l.cantidad} onChange={(e) => cambiar(l.p.id, Number(e.target.value))} inputMode="numeric"
+                    <button onClick={() => cambiar(l.p.id, l.cantidad - 1)} aria-label={`Quitar uno de ${l.p.nombre}`} className="grid size-10 place-items-center rounded-lg bg-slate-100 sm:size-8 text-slate-600 hover:bg-slate-200"><Minus className="size-4" /></button>
+                    <input aria-label={`Cantidad de ${l.p.nombre}`} value={l.cantidad} onChange={(e) => cambiar(l.p.id, Number(e.target.value))} inputMode="numeric"
                       className="tabular w-14 rounded-lg border border-slate-200 py-2 text-center text-base sm:py-1.5 sm:text-sm" />
-                    <button onClick={() => cambiar(l.p.id, l.cantidad + 1)} disabled={l.cantidad >= existencia(l.p)} className="grid size-10 place-items-center rounded-lg bg-emerald-600 sm:size-8 text-white hover:bg-emerald-700 disabled:opacity-40"><Plus className="size-4" /></button>
-                    {!l.mayor && l.p.cantidad_minima_mayor - l.cantidad <= 3 && (
+                    <button onClick={() => cambiar(l.p.id, l.cantidad + 1)} aria-label={`Agregar uno de ${l.p.nombre}`} disabled={l.cantidad >= existencia(l.p)} className="grid size-10 place-items-center rounded-lg bg-emerald-600 sm:size-8 text-white hover:bg-emerald-700 disabled:opacity-40"><Plus className="size-4" /></button>
+                    {!l.mayor && !l.oferta && l.p.cantidad_minima_mayor - l.cantidad <= 3 && (
                       <span className="text-[11px] text-sky-700">+{l.p.cantidad_minima_mayor - l.cantidad} para precio mayor</span>
                     )}
-                    <button onClick={() => cambiar(l.p.id, 0)} className="ml-auto rounded-lg p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Quitar"><Trash2 className="size-4" /></button>
+                    <button onClick={() => cambiar(l.p.id, 0)} className="ml-auto rounded-lg p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Quitar ${l.p.nombre} del pedido`}><Trash2 className="size-4" /></button>
                   </div>
                 </li>
               ))}
@@ -168,7 +165,15 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
       {/* Catálogo */}
       <Tarjeta sinPadding className="min-w-0">
         <div className="space-y-3 border-b border-slate-100 p-3 sm:p-4">
-          <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar producto por nombre o código…" />
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            // Lector de código de barras: escribe el código y presiona Enter.
+            const q = busqueda.trim().toLowerCase();
+            const exacto = productos.find((p) => (p.codigo ?? "").toLowerCase() === q) ?? (filtrados.length === 1 ? filtrados[0] : null);
+            if (exacto && existencia(exacto) > 0) { cambiar(exacto.id, (carrito.get(exacto.id) ?? 0) + 1); setBusqueda(""); }
+          }}>
+            <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar por nombre o código (Enter agrega)" />
+          </form>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {[{ id: "todas" as const, nombre: "Todos" }, ...categorias].map((c) => (
               <button key={c.id} onClick={() => setCategoria(c.id)}
@@ -188,7 +193,7 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
               const hay = existencia(p);
               const enCarrito = carrito.get(p.id) ?? 0;
               return (
-                <button key={p.id} disabled={hay <= 0} onClick={() => cambiar(p.id, enCarrito + 1)}
+                <button key={p.id} disabled={hay <= 0} onClick={() => cambiar(p.id, enCarrito + 1)} aria-label={`${p.nombre}, ${lempiras(p.precio_individual)}, ${hay <= 0 ? "agotado" : `${hay} disponibles`}`}
                   className={cx("group relative flex flex-col overflow-hidden rounded-xl border text-left transition active:scale-[0.98]",
                     enCarrito ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-slate-200 hover:border-emerald-300 hover:shadow-md",
                     hay <= 0 && "cursor-not-allowed opacity-50")}>
@@ -198,10 +203,14 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
                   <div className="flex flex-1 flex-col p-3">
                     <p className="line-clamp-2 text-sm font-medium leading-snug text-slate-800">{p.nombre}</p>
                     <p className="tabular mt-1 text-base font-semibold text-slate-900">{lempiras(p.precio_individual)}</p>
-                    <p className="tabular text-[11px] text-slate-500">Mayor {lempiras(p.precio_mayor)} desde {p.cantidad_minima_mayor}</p>
-                    <p className={cx("mt-1.5 text-[11px] font-medium", hay <= 0 ? "text-red-600" : hay <= p.stock_minimo ? "text-amber-600" : "text-slate-500")}>
+                    <p className="tabular text-[11px] text-slate-600">Mayor {lempiras(p.precio_mayor)} desde {p.cantidad_minima_mayor}</p>
+                    {ofertaVigente(p, hoy()) && <p className="tabular text-[11px] font-semibold text-violet-700">Oferta {lempiras(p.precio_oferta)}</p>}
+                    <p className={cx("mt-1.5 text-[11px] font-medium", hay <= 0 ? "text-red-600" : hay <= p.stock_minimo ? "text-amber-700" : "text-slate-600")}>
                       {hay <= 0 ? "Agotado" : `${hay} disponibles`}
                     </p>
+                    {hay <= 0 && p.equivalente && <p className="text-[11px] text-slate-700">Ofrecer: {p.equivalente.nombre}</p>}
+                    {hay <= 0 && p.proxima_llegada && <p className="text-[11px] text-slate-700">Llega: {fecha(p.proxima_llegada)}</p>}
+                    {hay <= 0 && !p.equivalente && !p.proxima_llegada && <p className="text-[11px] text-slate-500">Sin fecha de llegada</p>}
                   </div>
                   {enCarrito > 0 && (
                     <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-emerald-600 text-xs font-semibold text-white">{enCarrito}</span>
@@ -254,22 +263,27 @@ function ListaPedidos({ onPendientes }: { onPendientes: (n: number) => void }) {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [estado, setEstado] = useState("");
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
   const [detalle, setDetalle] = useState<Pedido | null>(null);
+  const [cancelando, setCancelando] = useState<Pedido | null>(null);
+  const anteriores = useRef<Map<number, string>>(new Map());
 
   const cargar = useCallback(async () => {
     try {
       const lista = await api<Pedido[]>(`/pedidos${estado ? `?estado=${estado}` : ""}`);
+      // 4.6 Avisa a Atención al cliente cuando caja cobra un pedido.
+      const cobrados = lista.filter((p) => p.estado === "cobrado" && anteriores.current.get(p.id) === "pendiente");
+      if (cobrados.length) setAviso(`Venta confirmada: ${cobrados.map((p) => `#${p.numero}`).join(", ")} ya ${cobrados.length > 1 ? "fueron cobrados" : "fue cobrado"} en caja.`);
+      anteriores.current = new Map(lista.map((p) => [p.id, p.estado]));
       setPedidos(lista);
       if (!estado) onPendientes(lista.filter((p) => p.estado === "pendiente").length);
     } catch (e) { setError((e as Error).message); }
   }, [estado, onPendientes]);
-  useEffect(() => { cargar(); }, [cargar]);
-
-  async function cancelar(p: Pedido) {
-    if (!confirmar(`¿Cancelar el pedido #${p.numero}?`)) return;
-    try { await enviar(`/pedidos/${p.id}/cancelar`, {}, "PATCH"); setDetalle(null); cargar(); }
-    catch (e) { setError((e as Error).message); }
-  }
+  useEffect(() => {
+    cargar();
+    const t = setInterval(cargar, 20000);
+    return () => clearInterval(t);
+  }, [cargar]);
 
   return (
     <Tarjeta sinPadding>
@@ -279,10 +293,12 @@ function ListaPedidos({ onPendientes }: { onPendientes: (n: number) => void }) {
           <option value="pendiente">Pendientes de cobro</option>
           <option value="cobrado">Cobrados (venta confirmada)</option>
           <option value="cancelado">Cancelados</option>
+          <option value="anulado">Facturas anuladas</option>
         </Selector>
         <Boton variante="secundario" onClick={cargar}>Actualizar</Boton>
       </div>
       {error && <div className="p-4 pb-0"><Aviso>{error}</Aviso></div>}
+      {aviso && <div className="p-4 pb-0"><Aviso tipo="exito" onCerrar={() => setAviso("")}>{aviso}</Aviso></div>}
       {!pedidos ? <Cargando /> : (
         <Tabla columnas={["Pedido", "Cliente", "Productos", "Total", "Estado", "Fecha", "Atendió", ""]}
           vacio={pedidos.length === 0 && <Vacio titulo="No hay pedidos" />}>
@@ -303,13 +319,49 @@ function ListaPedidos({ onPendientes }: { onPendientes: (n: number) => void }) {
 
       <Modal abierto={!!detalle} titulo={`Pedido #${detalle?.numero ?? ""}`} descripcion={detalle ? `${nombreCliente(detalle)} · ${fechaHora(detalle.creado_en)}` : ""}
         onCerrar={() => setDetalle(null)} ancho="max-w-xl"
-        pie={detalle?.estado === "pendiente" && <Boton variante="peligro" icono={<XCircle className="size-4" />} onClick={() => cancelar(detalle)}>Cancelar pedido</Boton>}>
+        pie={detalle?.estado === "pendiente" && <Boton variante="peligro" icono={<XCircle className="size-4" />} onClick={() => setCancelando(detalle)}>Cancelar pedido</Boton>}>
         {detalle && <DetallePedido pedido={detalle} />}
       </Modal>
+      <Confirmar abierto={!!cancelando} titulo={`¿Cancelar el pedido #${cancelando?.numero ?? ""}?`} peligro boton="Sí, cancelar"
+        texto="El pedido sale de la lista de caja. Esta acción no se puede deshacer." onCerrar={() => setCancelando(null)}
+        onConfirmar={async () => { await enviar(`/pedidos/${cancelando!.id}/cancelar`, {}, "PATCH"); setDetalle(null); cargar(); }} />
     </Tarjeta>
   );
 }
 
-function confirmar(texto: string) {
-  return typeof window !== "undefined" && window.confirm(texto);
+/** Buscador de clientes (por nombre, teléfono o RTN) en lugar de una lista larga. */
+function BuscarCliente({ clientes, valor, onCambio }: { clientes: Cliente[]; valor: string; onCambio: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [abierto, setAbierto] = useState(false);
+  const elegido = clientes.find((c) => String(c.id) === valor);
+  const t = q.trim().toLowerCase();
+  const lista = t ? clientes.filter((c) => `${c.nombre} ${c.telefono ?? ""} ${c.rtn ?? ""}`.toLowerCase().includes(t)).slice(0, 8) : [];
+  if (elegido) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm ring-1 ring-emerald-200">
+        <span className="truncate"><b>{elegido.nombre}</b>{elegido.rtn ? ` · RTN ${elegido.rtn}` : ""}</span>
+        <button onClick={() => onCambio("")} className="shrink-0 text-xs font-medium text-emerald-800 hover:underline">Cambiar</button>
+      </div>
+    );
+  }
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Entrada value={q} onChange={(e) => { setQ(e.target.value); setAbierto(true); }} onFocus={() => setAbierto(true)}
+        onBlur={() => setTimeout(() => setAbierto(false), 150)} placeholder="Buscar cliente (o dejar consumidor final)"
+        role="combobox" aria-expanded={abierto && lista.length > 0} aria-label="Buscar cliente" />
+      {abierto && lista.length > 0 && (
+        <ul role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+          {lista.map((c) => (
+            <li key={c.id} role="option" aria-selected={false}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onCambio(String(c.id)); setQ(""); setAbierto(false); }}
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
+                <span className="font-medium">{c.nombre}</span>
+                <span className="block text-xs text-slate-500">{[c.telefono, c.rtn && `RTN ${c.rtn}`].filter(Boolean).join(" · ")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ShoppingCart, Users, Wallet, Lock, Package, Truck, Boxes, UserCog, FileText, BarChart3,
+  LayoutDashboard, ShoppingCart, Users, Wallet, Lock, Package, Truck, Boxes, UserCog, FileText, BarChart3, Settings,
   type LucideIcon,
 } from "lucide-react";
 import type { Rol } from "@/lib/sesion";
@@ -35,6 +35,7 @@ export const MENU: Seccion[] = [
       { ruta: "/personal", etiqueta: "Personal y accesos", icono: UserCog, roles: [A] },
       { ruta: "/documentos", etiqueta: "Documentos", icono: FileText, roles: [A] },
       { ruta: "/reportes", etiqueta: "Reportes", icono: BarChart3, roles: [A] },
+      { ruta: "/configuracion", etiqueta: "Facturación (CAI)", icono: Settings, roles: [A] },
     ],
   },
 ];

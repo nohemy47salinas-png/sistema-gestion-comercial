@@ -16,11 +16,23 @@ export function fecha(v: string | null | undefined): string {
   return d.toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric", timeZone: v.length === 10 ? undefined : ZONA });
 }
 
-export function fechaHora(v: string | null | undefined): string {
+export function fechaHora(v: string | null | undefined, numerica = false): string {
   if (!v) return "—";
+  if (numerica) {
+    // Formato de factura: 05/12/2026 12:49
+    return new Date(v).toLocaleString("es-HN", {
+      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ZONA,
+    }).replace(",", "");
+  }
   return new Date(v).toLocaleString("es-HN", {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: ZONA,
   });
+}
+
+/** RTN con guiones para leerlo mejor: 0801-1990-123456 */
+export function rtnLegible(v: string | null | undefined): string {
+  if (!v) return "";
+  return v.length === 14 ? `${v.slice(0, 4)}-${v.slice(4, 8)}-${v.slice(8)}` : v;
 }
 
 export function hora(v: string | null | undefined): string {
@@ -41,7 +53,7 @@ export function sumarDias(dia: string, n: number): string {
 
 export const NOMBRE_ROL: Record<string, string> = {
   administradora: "Administradora",
-  cajera: "Caja",
+  cajera: "Cajera",
   atencion_cliente: "Atención al cliente",
 };
 

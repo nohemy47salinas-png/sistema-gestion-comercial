@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Copy, KeyRound, UserCheck, UserX, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserPlus, Users, Wallet } from "lucide-react";
+import { Ban, Copy, KeyRound, UserCheck, UserX, Pencil, Plus, RefreshCw, ShieldCheck, UserPlus, Users, Wallet } from "lucide-react";
 import { api, enviar } from "@/lib/api";
 import { usePerfil } from "@/lib/sesion";
 import { fecha, fechaHora, hoy, iniciales, lempiras, NOMBRE_ROL } from "@/lib/formato";
 import {
-  Aviso, Boton, Campo, Cargando, cx, Encabezado, Entrada, Etiqueta, Indicador, Modal, Pestanas, Selector, Tabla, Tarjeta, Td, Vacio,
+  Aviso, Boton, Campo, Cargando, Confirmar, cx, Encabezado, Entrada, Etiqueta, Indicador, Modal, Pestanas, Selector, Tabla, Tarjeta, Td, Vacio,
 } from "@/components/ui";
 
 type Rol = "administradora" | "cajera" | "atencion_cliente";
@@ -14,7 +14,7 @@ interface Persona {
   id: string; nombre: string; identidad: string | null; telefono: string | null; rol: Rol; salario: number | null;
   activo: boolean; fecha_ingreso: string; correo: string | null; ultimo_acceso: string | null;
 }
-interface Pago { id: number; periodo: string; monto: number; fecha_pago: string; nota: string | null; persona: { nombre: string; rol: Rol } | null }
+interface Pago { id: number; periodo: string; monto: number; fecha_pago: string; nota: string | null; anulado: boolean; motivo_anulacion: string | null; persona: { nombre: string; rol: Rol } | null }
 
 const TONO_ROL: Record<Rol, "violeta" | "azul" | "verde"> = { administradora: "violeta", cajera: "azul", atencion_cliente: "verde" };
 const DESC_ROL: Record<Rol, string> = {
@@ -23,10 +23,13 @@ const DESC_ROL: Record<Rol, string> = {
   administradora: "Acceso completo a todo el sistema.",
 };
 
+/** Contraseña de 12 caracteres con letras y números (lo que exige el sistema). */
 function generarClave() {
-  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const a = crypto.getRandomValues(new Uint32Array(10));
-  return Array.from(a, (n) => letras[n % letras.length]).join("");
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz", numeros = "23456789", todos = letras + numeros;
+  for (;;) {
+    const c = Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => todos[n % todos.length]).join("");
+    if (/[A-Za-z]/.test(c) && /\d/.test(c)) return c;
+  }
 }
 
 export default function Personal() {
@@ -50,11 +53,9 @@ export default function Personal() {
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
 
-  async function alternarActivo(p: Persona) {
-    if (!window.confirm(p.activo ? `¿Desactivar a ${p.nombre}? Ya no podrá iniciar sesión.` : `¿Reactivar a ${p.nombre}?`)) return;
-    try { await enviar(`/personal/${p.id}`, { activo: !p.activo }, "PATCH"); setExito(p.activo ? "Usuario desactivado" : "Usuario reactivado"); cargar(); }
-    catch (e) { setError((e as Error).message); }
-  }
+  const [alternar, setAlternar] = useState<Persona | null>(null);
+  const [anular, setAnular] = useState<Pago | null>(null);
+  const alternarActivo = (p: Persona) => setAlternar(p);
 
   const activos = (personas ?? []).filter((p) => p.activo);
   const mes = hoy().slice(0, 7);
@@ -112,15 +113,13 @@ export default function Personal() {
             <Tabla columnas={["Fecha de pago", "Persona", "Período", "Monto", "Nota", ""]}
               vacio={pagos.length === 0 && <Vacio icono={<Wallet />} titulo="Aún no hay pagos de planilla" texto="Los pagos registrados se restan en el reporte de ganancia." />}>
               {pagos.map((g) => (
-                <tr key={g.id} className="hover:bg-slate-50">
+                <tr key={g.id} className={g.anulado ? "text-slate-400" : "hover:bg-slate-50"}>
                   <Td>{fecha(g.fecha_pago)}</Td>
                   <Td className="font-medium">{g.persona?.nombre}</Td>
                   <Td>{g.periodo}</Td>
-                  <Td className="tabular font-medium">{lempiras(g.monto)}</Td>
-                  <Td className="text-slate-500">{g.nota ?? "—"}</Td>
-                  <Td><button className="p-1 text-slate-400 hover:text-red-600" title="Eliminar"
-                    onClick={async () => { if (window.confirm("¿Eliminar este pago?")) { await enviar(`/personal/planilla/pagos/${g.id}/eliminar`, {}); cargar(); } }}>
-                    <Trash2 className="size-4" /></button></Td>
+                  <Td className={g.anulado ? "tabular line-through" : "tabular font-medium"}>{lempiras(g.monto)}</Td>
+                  <Td className="text-slate-500">{g.anulado ? <><Etiqueta tono="rojo">Anulado</Etiqueta> {g.motivo_anulacion}</> : g.nota ?? "—"}</Td>
+                  <Td>{!g.anulado && <Boton tamano="sm" variante="fantasma" icono={<Ban className="size-4" />} onClick={() => setAnular(g)}>Anular</Boton>}</Td>
                 </tr>
               ))}
             </Tabla>
@@ -128,6 +127,17 @@ export default function Personal() {
         </Tarjeta>
       )}
 
+      <Confirmar abierto={!!alternar} titulo={alternar?.activo ? "Desactivar usuario" : "Reactivar usuario"} peligro={alternar?.activo}
+        boton={alternar?.activo ? "Desactivar" : "Reactivar"} onCerrar={() => setAlternar(null)}
+        texto={alternar?.activo ? `${alternar?.nombre} ya no podrá iniciar sesión. Sus ventas y registros se conservan.` : `${alternar?.nombre} podrá volver a iniciar sesión.`}
+        onConfirmar={async () => {
+          const p = alternar!;
+          await enviar(`/personal/${p.id}`, { activo: !p.activo }, "PATCH");
+          setExito(p.activo ? "Usuario desactivado" : "Usuario reactivado"); cargar();
+        }} />
+      <Confirmar abierto={!!anular} titulo="Anular pago de planilla" peligro pedirMotivo boton="Anular pago" onCerrar={() => setAnular(null)}
+        texto={anular && `Pago de ${lempiras(anular.monto)} a ${anular.persona?.nombre} (${anular.periodo}). Queda registrado como anulado y deja de restarse en la ganancia.`}
+        onConfirmar={async (motivo) => { await enviar(`/personal/planilla/pagos/${anular!.id}/anular`, { motivo }); setExito("Pago anulado"); cargar(); }} />
       <NuevoUsuario abierto={nuevo} onCerrar={() => setNuevo(false)} onCreado={(c) => { setNuevo(false); setCredenciales(c); cargar(); }} />
       <EditarPersona persona={editar} onCerrar={() => setEditar(null)} onGuardado={() => { setEditar(null); setExito("Datos actualizados"); cargar(); }} />
       <CambiarClave persona={clave} onCerrar={() => setClave(null)} onCambiada={(c) => { setClave(null); setCredenciales(c); }} />
@@ -199,13 +209,13 @@ function NuevoUsuario({ abierto, onCerrar, onCreado }: { abierto: boolean; onCer
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre completo" className="sm:col-span-2"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
           <Campo etiqueta="Correo (será su usuario)"><Entrada required type="email" value={f.correo} onChange={set("correo")} placeholder="caja1@bodegarivera.com" /></Campo>
-          <Campo etiqueta="Contraseña inicial" ayuda="Mínimo 8 caracteres. Puedes cambiarla después.">
+          <Campo etiqueta="Contraseña inicial" ayuda="Mínimo 10 caracteres, con letras y números. Puedes cambiarla después.">
             <div className="flex gap-2">
-              <Entrada required minLength={8} value={f.clave} onChange={set("clave")} className="font-mono" />
+              <Entrada required minLength={10} value={f.clave} onChange={set("clave")} className="font-mono" />
               <Boton type="button" variante="secundario" title="Generar otra" onClick={() => setF({ ...f, clave: generarClave() })} icono={<RefreshCw className="size-4" />} />
             </div>
           </Campo>
-          <Campo etiqueta="Número de identidad"><Entrada value={f.identidad} onChange={set("identidad")} /></Campo>
+          <Campo etiqueta="Número de identidad" ayuda="13 números, sin guiones"><Entrada inputMode="numeric" maxLength={15} value={f.identidad} onChange={set("identidad")} /></Campo>
           <Campo etiqueta="Teléfono"><Entrada value={f.telefono} onChange={set("telefono")} /></Campo>
           <Campo etiqueta="Salario mensual (L)"><Entrada type="number" min="0" step="0.01" value={f.salario} onChange={set("salario")} /></Campo>
           <Campo etiqueta="Fecha de ingreso"><Entrada type="date" value={f.fecha_ingreso} onChange={set("fecha_ingreso")} /></Campo>
@@ -239,7 +249,7 @@ function EditarPersona({ persona, onCerrar, onGuardado }: { persona: Persona | n
         <div><p className="mb-2 text-sm font-medium text-slate-700">Rol</p><SelectorRol valor={f.rol} onCambio={(rol) => setF({ ...f, rol })} /></div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre completo" className="sm:col-span-2"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
-          <Campo etiqueta="Número de identidad"><Entrada value={f.identidad} onChange={set("identidad")} /></Campo>
+          <Campo etiqueta="Número de identidad" ayuda="13 números, sin guiones"><Entrada inputMode="numeric" maxLength={15} value={f.identidad} onChange={set("identidad")} /></Campo>
           <Campo etiqueta="Teléfono"><Entrada value={f.telefono} onChange={set("telefono")} /></Campo>
           <Campo etiqueta="Salario mensual (L)"><Entrada type="number" min="0" step="0.01" value={f.salario} onChange={set("salario")} /></Campo>
           <Campo etiqueta="Fecha de ingreso"><Entrada type="date" value={f.fecha_ingreso} onChange={set("fecha_ingreso")} /></Campo>
@@ -263,9 +273,9 @@ function CambiarClave({ persona, onCerrar, onCambiada }: { persona: Persona | nu
   return (
     <Modal abierto={!!persona} titulo="Cambiar contraseña" descripcion={persona?.nombre} onCerrar={onCerrar}>
       <form onSubmit={guardar} className="space-y-4">
-        <Campo etiqueta="Nueva contraseña" ayuda="Mínimo 8 caracteres">
+        <Campo etiqueta="Nueva contraseña" ayuda="Mínimo 10 caracteres, con letras y números">
           <div className="flex gap-2">
-            <Entrada required minLength={8} value={clave} onChange={(e) => setClave(e.target.value)} className="font-mono" />
+            <Entrada required minLength={10} value={clave} onChange={(e) => setClave(e.target.value)} className="font-mono" />
             <Boton type="button" variante="secundario" onClick={() => setClave(generarClave())} icono={<RefreshCw className="size-4" />} />
           </div>
         </Campo>
