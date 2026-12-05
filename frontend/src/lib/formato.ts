@@ -1,7 +1,7 @@
 /** Formato de moneda en Lempiras: L 1,234.50 */
 export function lempiras(n: number | string | null | undefined): string {
   const v = Number(n ?? 0);
-  return `L ${v.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `L\u00a0${v.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function numero(n: number | string | null | undefined): string {

@@ -118,7 +118,7 @@ function FormDocumento({ doc, onCerrar, onGuardado }: { doc: Documento | "nuevo"
 
   return (
     <Modal abierto={!!doc} titulo={nuevo ? "Nuevo documento" : "Editar documento"} onCerrar={onCerrar} ancho="max-w-2xl">
-      <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={guardar} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Campo etiqueta="Título" className="sm:col-span-2"><Entrada required value={f.titulo} onChange={set("titulo")} placeholder="Ej. Permiso de operación 2026" /></Campo>
         <Campo etiqueta="Tipo"><Selector value={f.tipo} onChange={set("tipo")}>{TIPOS.map((t) => <option key={t}>{t}</option>)}</Selector></Campo>
         <Campo etiqueta="Fecha del documento"><Entrada type="date" value={f.fecha_documento} onChange={set("fecha_documento")} /></Campo>

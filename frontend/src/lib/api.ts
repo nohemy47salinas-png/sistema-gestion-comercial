@@ -1,6 +1,21 @@
 import { supabase } from "./supabase";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_CONFIGURADA = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+/**
+ * Dirección del backend. Si el sistema se abre desde otra computadora o tablet de la
+ * misma red (ej. http://192.168.1.96:3000), "localhost" sería la propia tablet,
+ * así que se usa la misma dirección de la página con el puerto del backend.
+ */
+function urlApi(): string {
+  if (typeof window === "undefined") return API_CONFIGURADA;
+  const configurada = new URL(API_CONFIGURADA);
+  const local = ["localhost", "127.0.0.1"];
+  if (local.includes(configurada.hostname) && !local.includes(window.location.hostname)) {
+    return `${window.location.protocol}//${window.location.hostname}:${configurada.port || "3001"}`;
+  }
+  return API_CONFIGURADA;
+}
 
 /** Llama al backend (NestJS) enviando el token del usuario conectado. */
 export async function api<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
@@ -8,7 +23,7 @@ export async function api<T>(ruta: string, opciones: RequestInit = {}): Promise<
   const token = data.session?.access_token;
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${ruta}`, {
+    res = await fetch(`${urlApi()}${ruta}`, {
       ...opciones,
       headers: {
         "Content-Type": "application/json",

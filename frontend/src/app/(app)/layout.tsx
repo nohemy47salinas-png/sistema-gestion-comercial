@@ -77,7 +77,7 @@ export default function LayoutApp({ children }: { children: React.ReactNode }) {
                     <li key={it.ruta}>
                       <Link href={it.ruta}
                         className={cx(
-                          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
+                          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition xl:py-2",
                           activo ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                         )}>
                         <it.icono className={cx("size-[18px]", activo ? "text-emerald-600" : "text-slate-400")} />
@@ -109,22 +109,24 @@ export default function LayoutApp({ children }: { children: React.ReactNode }) {
   return (
     <SesionContext.Provider value={perfil}>
       <div className="flex min-h-screen">
-        <aside className="no-imprimir fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">{menu}</aside>
+        <aside className="no-imprimir fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white xl:block">{menu}</aside>
         {menuAbierto && (
-          <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="fixed inset-0 z-40 xl:hidden">
             <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMenuAbierto(false)} />
-            <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl">
+            <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-xl">
               <button onClick={() => setMenuAbierto(false)} className="absolute right-3 top-5 p-1 text-slate-400"><X className="size-5" /></button>
               {menu}
             </aside>
           </div>
         )}
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-          <header className="no-imprimir sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur lg:hidden">
-            <button onClick={() => setMenuAbierto(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"><Menu className="size-5" /></button>
-            <span className="font-semibold">{actual?.etiqueta ?? "Bodega Rivera"}</span>
+        <div className="flex min-w-0 flex-1 flex-col xl:pl-64">
+          <header className="no-imprimir sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur sm:px-4 xl:hidden">
+            <button onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" className="rounded-lg p-2.5 text-slate-600 hover:bg-slate-100"><Menu className="size-5" /></button>
+            <span className="truncate font-semibold">{actual?.etiqueta ?? "Bodega Rivera"}</span>
+            <span className="ml-auto hidden text-xs text-slate-500 sm:block">{perfil.nombre.split(" ")[0]} · {NOMBRE_ROL[perfil.rol]}</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-800 text-[11px] font-semibold text-white max-sm:ml-auto">{iniciales(perfil.nombre)}</span>
           </header>
-          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
+          <main className="mx-auto w-full max-w-[1400px] flex-1 p-3 sm:p-5 xl:p-8">
             {permitido ? children : (
               <div className="mx-auto mt-16 max-w-md text-center">
                 <ShieldAlert className="mx-auto size-10 text-slate-400" />

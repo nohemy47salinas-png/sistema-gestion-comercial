@@ -28,7 +28,7 @@ export function Boton({
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         tamano === "sm" && "px-2.5 py-1.5 text-xs",
-        tamano === "md" && "px-3.5 py-2 text-sm",
+        tamano === "md" && "px-3.5 py-2.5 text-sm sm:py-2",
         tamano === "lg" && "px-5 py-3 text-base",
         VARIANTES[variante],
         className,
@@ -59,9 +59,9 @@ export function Tarjeta({ children, className, titulo, accion, sinPadding }: {
 
 export function Encabezado({ titulo, descripcion, acciones }: { titulo: string; descripcion?: string; acciones?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{titulo}</h1>
         {descripcion && <p className="mt-1 text-sm text-slate-500">{descripcion}</p>}
       </div>
       {acciones && <div className="flex flex-wrap items-center gap-2">{acciones}</div>}
@@ -78,13 +78,13 @@ export function Indicador({ etiqueta, valor, detalle, icono, tono = "emerald" }:
     rose: "bg-rose-50 text-rose-700", violet: "bg-violet-50 text-violet-700", slate: "bg-slate-100 text-slate-700",
   };
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{etiqueta}</p>
-        {icono && <span className={cx("grid size-9 place-items-center rounded-lg [&>svg]:size-[18px]", tonos[tono])}>{icono}</span>}
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <p className="text-xs font-medium text-slate-500 sm:text-sm">{etiqueta}</p>
+        {icono && <span className={cx("grid size-8 shrink-0 place-items-center rounded-lg sm:size-9 [&>svg]:size-4 sm:[&>svg]:size-[18px]", tonos[tono])}>{icono}</span>}
       </div>
-      <p className="tabular mt-2 text-2xl font-semibold tracking-tight text-slate-900">{valor}</p>
-      {detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>}
+      <p className="tabular mt-1.5 truncate text-lg font-semibold tracking-tight text-slate-900 sm:mt-2 sm:text-2xl">{valor}</p>
+      {detalle && <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 sm:text-xs">{detalle}</p>}
     </div>
   );
 }
@@ -129,7 +129,7 @@ export function Campo({ etiqueta, ayuda, children, className }: { etiqueta: stri
   );
 }
 
-const INPUT = "w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-50";
+const INPUT = "w-full rounded-lg border-0 bg-white px-3 py-2.5 text-base pointer-fine:py-2 pointer-fine:text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-50";
 
 export function Entrada(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(INPUT, props.className)} />;
@@ -153,19 +153,19 @@ export function Modal({ abierto, titulo, descripcion, onCerrar, children, ancho 
   }, [abierto, onCerrar]);
   if (!abierto) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-[2px] sm:items-center">
-      <div className={cx("w-full rounded-2xl bg-white shadow-2xl", ancho)} role="dialog" aria-modal="true">
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
+      <div className={cx("flex max-h-[94dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-[90dvh] sm:rounded-2xl", ancho)} role="dialog" aria-modal="true">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
             {descripcion && <p className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
           </div>
-          <button onClick={onCerrar} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
+          <button onClick={onCerrar} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
             <X className="size-5" />
           </button>
         </header>
-        <div className="px-6 py-5">{children}</div>
-        {pie && <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 rounded-b-2xl">{pie}</footer>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {pie && <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:rounded-b-2xl sm:px-6">{pie}</footer>}
       </div>
     </div>
   );
@@ -214,7 +214,7 @@ export function Tabla({ columnas, children, vacio }: { columnas: ReactNode[]; ch
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium uppercase tracking-wide text-slate-500">
-            {columnas.map((c, i) => <th key={i} className="whitespace-nowrap px-5 py-3 font-medium">{c}</th>)}
+            {columnas.map((c, i) => <th key={i} className="whitespace-nowrap px-4 py-3 font-medium sm:px-5">{c}</th>)}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">{children}</tbody>
@@ -224,7 +224,7 @@ export function Tabla({ columnas, children, vacio }: { columnas: ReactNode[]; ch
   );
 }
 export function Td({ children, className, ...p }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td {...p} className={cx("px-5 py-3 align-middle", className)}>{children}</td>;
+  return <td {...p} className={cx("px-4 py-3 align-middle sm:px-5", className)}>{children}</td>;
 }
 
 /* ---------- Pestañas ---------- */
@@ -236,7 +236,7 @@ export function Pestanas<T extends string>({ opciones, valor, onCambio }: {
       {opciones.map((o) => (
         <button key={o.valor} onClick={() => onCambio(o.valor)}
           className={cx(
-            "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition",
+            "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-3 text-sm font-medium transition sm:py-2.5",
             valor === o.valor ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:text-slate-800",
           )}>
           {o.etiqueta}

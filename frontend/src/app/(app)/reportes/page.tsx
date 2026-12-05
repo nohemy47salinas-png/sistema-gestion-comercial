@@ -85,7 +85,7 @@ export default function Reportes() {
       {!r ? (cargando ? <Cargando /> : null) : (
         <div className="imprimible space-y-6">
           <p className="hidden text-lg font-semibold print:block">Bodega Rivera · Reporte del {fecha(r.desde)} al {fecha(r.hasta)}</p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Indicador etiqueta="Ventas cobradas" valor={lempiras(r.ventas)} detalle={`${r.num_ventas} ventas`} icono={<Banknote />} />
             <Indicador etiqueta="Compras" valor={lempiras(r.compras)} detalle={`${r.num_compras} facturas`} icono={<ShoppingBag />} tono="amber" />
             <Indicador etiqueta="Planilla pagada" valor={lempiras(r.planilla)} icono={<Users />} tono="violet" />
@@ -93,7 +93,7 @@ export default function Reportes() {
               icono={r.ganancia >= 0 ? <TrendingUp /> : <TrendingDown />} tono={r.ganancia >= 0 ? "sky" : "rose"} />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <Tarjeta titulo="Ventas por día" className="xl:col-span-2">
               {r.ventas === 0 ? <Vacio titulo="No hay ventas en este período" /> :
                 <GraficoBarras datos={r.por_dia.map((d) => ({ etiqueta: new Date(`${d.dia}T12:00:00`).toLocaleDateString("es-HN", { day: "numeric", month: "short" }), detalle: fecha(d.dia), valor: Number(d.ventas) }))} />}
@@ -112,7 +112,7 @@ export default function Reportes() {
             </Tarjeta>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Tarjeta titulo="Productos más vendidos">
               {r.top_productos.length === 0 ? <Vacio titulo="Sin ventas" /> :
                 <BarrasHorizontales datos={r.top_productos.map((t) => ({ etiqueta: t.nombre, valor: Number(t.total), extra: `${t.cantidad} u.` }))} />}

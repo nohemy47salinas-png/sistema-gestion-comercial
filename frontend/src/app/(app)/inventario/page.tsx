@@ -68,7 +68,7 @@ export default function Inventario() {
         acciones={<Boton variante="secundario" onClick={() => descargarCSV(`existencias-${hoy()}`, [["Producto", "Código", "Categoría", "Existencias", "Mínimo"], ...(items ?? []).map((i) => [i.nombre, i.codigo, i.categorias?.nombre, cant(i), i.stock_minimo])])}>Exportar a Excel</Boton>} />
       {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:gap-4 xl:grid-cols-4">
         <Indicador etiqueta="Productos activos" valor={numero(items?.length)} icono={<Boxes />} />
         <Indicador etiqueta="Existencias bajas" valor={bajos} icono={<AlertTriangle />} tono="amber" />
         <Indicador etiqueta="Agotados" valor={agotados} icono={<PackageX />} tono="rose" />
