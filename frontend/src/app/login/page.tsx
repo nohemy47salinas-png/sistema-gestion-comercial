@@ -4,6 +4,24 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
+const SIN_CONEXION =
+  "No se pudo conectar con Supabase. Revisa tu internet y el archivo frontend/.env.local " +
+  "(NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY), y vuelve a ejecutar npm run dev.";
+
+/** Traduce el error de Supabase a un mensaje claro en español. */
+function mensajeDeError(error: { message?: string; status?: number; code?: string; name?: string }) {
+  const texto = (error.message ?? "").toLowerCase();
+  if (error.code === "invalid_credentials" || texto.includes("invalid login credentials"))
+    return "Correo o contraseña incorrectos";
+  if (error.code === "email_not_confirmed" || texto.includes("email not confirmed"))
+    return "Tu correo todavía no está confirmado en Supabase";
+  if (texto.includes("invalid api key") || texto.includes("no api key"))
+    return "La clave de Supabase no es válida. Revisa NEXT_PUBLIC_SUPABASE_ANON_KEY en frontend/.env.local";
+  if (error.name === "AuthRetryableFetchError" || !error.status || texto.includes("fetch"))
+    return SIN_CONEXION;
+  return `No se pudo iniciar sesión: ${error.message ?? "error desconocido"}`;
+}
+
 export default function Login() {
   const router = useRouter();
   const [correo, setCorreo] = useState("");
@@ -15,10 +33,19 @@ export default function Login() {
     e.preventDefault();
     setCargando(true);
     setError("");
-    const { error } = await supabase.auth.signInWithPassword({ email: correo, password: clave });
-    setCargando(false);
-    if (error) return setError("Correo o contraseña incorrectos");
-    router.push("/productos");
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
+      if (error) {
+        console.error("Error al iniciar sesión:", error);
+        return setError(mensajeDeError(error));
+      }
+      router.push("/productos");
+    } catch (e) {
+      console.error("Error al iniciar sesión:", e);
+      setError(SIN_CONEXION);
+    } finally {
+      setCargando(false);
+    }
   }
 
   return (
