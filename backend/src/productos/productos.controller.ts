@@ -1,73 +1,78 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import { AuthGuard, type RequestConUsuario } from '../auth/auth.guard.js';
-import { SupabaseService } from '../supabase/supabase.service.js';
+import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
+import { numeroPositivo, ok, requerido, solo } from '../comun/util.js';
 
-interface ProductoDto {
-  codigo?: string;
-  nombre: string;
-  categoria_id?: number;
-  unidad?: string;
-  precio_individual: number;
-  precio_mayor: number;
-  cantidad_minima_mayor?: number;
-  stock_minimo?: number;
-  activo?: boolean;
+const CAMPOS = [
+  'codigo', 'nombre', 'categoria_id', 'unidad', 'precio_individual', 'precio_mayor',
+  'cantidad_minima_mayor', 'stock_minimo', 'activo',
+];
+
+/** 1.1 Valida nombre y precios (individual y por mayor). */
+function validarProducto(body: Record<string, unknown>, parcial = false) {
+  const p = solo(body, CAMPOS) as Record<string, unknown>;
+  if (!parcial || 'nombre' in p) requerido(p.nombre, 'el nombre del producto');
+  if (typeof p.nombre === 'string') p.nombre = p.nombre.trim();
+  if (p.codigo === '') p.codigo = null;
+  if (p.categoria_id === '' || p.categoria_id === 0) p.categoria_id = null;
+  if (!parcial || 'precio_individual' in p) p.precio_individual = numeroPositivo(p.precio_individual, 'El precio individual');
+  if (!parcial || 'precio_mayor' in p) p.precio_mayor = numeroPositivo(p.precio_mayor, 'El precio por mayor');
+  if (p.precio_individual !== undefined && p.precio_mayor !== undefined && Number(p.precio_mayor) > Number(p.precio_individual))
+    throw new BadRequestException('El precio por mayor no puede ser mayor que el precio individual');
+  if (p.cantidad_minima_mayor !== undefined) p.cantidad_minima_mayor = numeroPositivo(p.cantidad_minima_mayor, 'La cantidad mínima por mayor');
+  if (p.stock_minimo !== undefined) p.stock_minimo = numeroPositivo(p.stock_minimo, 'El stock mínimo', true);
+  return p;
 }
 
 /** Proceso 1: Gestionar productos y precios. */
 @Controller('productos')
 @UseGuards(AuthGuard)
 export class ProductosController {
-  constructor(private readonly supabase: SupabaseService) {}
-
+  /** 1.2 Consultar catálogo (todos los roles lo consultan). */
   @Get()
   async listar(@Req() req: RequestConUsuario) {
-    const { data, error } = await this.supabase
-      .forUser(req.token)
-      .from('productos')
-      .select('*, existencias(cantidad)')
-      .order('nombre');
-    if (error) throw new BadRequestException(error.message);
-    return data;
+    return ok(await req.db.from('productos')
+      .select('*, existencias(cantidad), categorias(nombre)').order('nombre'));
+  }
+
+  /** 1.3 Registrar producto. 1.2 detecta duplicados (índice único por nombre). */
+  @Post()
+  @Roles('administradora')
+  async crear(@Req() req: RequestConUsuario, @Body() body: Record<string, unknown>) {
+    const p = validarProducto(body);
+    const { data: existe } = await req.db.from('productos').select('id, nombre')
+      .ilike('nombre', String(p.nombre)).maybeSingle();
+    if (existe) throw new BadRequestException(`"${existe.nombre}" ya existe. Edítalo para actualizar su precio.`);
+    return ok(await req.db.from('productos').insert(p).select().single());
+  }
+
+  /** 1.3 Actualizar producto o precio vigente (el anterior queda en el historial). */
+  @Patch(':id')
+  @Roles('administradora')
+  async actualizar(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number, @Body() body: Record<string, unknown>) {
+    const p = validarProducto(body, true);
+    return ok(await req.db.from('productos').update(p).eq('id', id).select().single());
+  }
+
+  @Get(':id/historial')
+  @Roles('administradora')
+  async historial(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number) {
+    return ok(await req.db.from('historial_precios')
+      .select('*, personal(nombre)').eq('producto_id', id).order('cambiado_en', { ascending: false }));
+  }
+}
+
+@Controller('categorias')
+@UseGuards(AuthGuard)
+export class CategoriasController {
+  @Get()
+  async listar(@Req() req: RequestConUsuario) {
+    return ok(await req.db.from('categorias').select('*').order('nombre'));
   }
 
   @Post()
-  async crear(@Req() req: RequestConUsuario, @Body() body: ProductoDto) {
-    const { data, error } = await this.supabase
-      .forUser(req.token)
-      .from('productos')
-      .insert(body)
-      .select()
-      .single();
-    if (error) throw new BadRequestException(error.message);
-    return data;
-  }
-
-  @Patch(':id')
-  async actualizar(
-    @Req() req: RequestConUsuario,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: Partial<ProductoDto>,
-  ) {
-    const { data, error } = await this.supabase
-      .forUser(req.token)
-      .from('productos')
-      .update(body)
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw new BadRequestException(error.message);
-    return data;
+  @Roles('administradora')
+  async crear(@Req() req: RequestConUsuario, @Body() body: { nombre: string }) {
+    requerido(body?.nombre, 'el nombre de la categoría');
+    return ok(await req.db.from('categorias').insert({ nombre: body.nombre.trim() }).select().single());
   }
 }
