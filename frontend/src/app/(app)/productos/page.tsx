@@ -124,10 +124,11 @@ function FormProducto({ producto, categorias, productos, onCerrar, onGuardado }:
   const [f, setF] = useState<Form>(VACIO);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [avisoCosto, setAvisoCosto] = useState(false);
   const nuevo = producto === "nuevo";
 
   useEffect(() => {
-    setError("");
+    setError(""); setAvisoCosto(false);
     if (!producto || producto === "nuevo") return setF(VACIO);
     setF({
       codigo: producto.codigo ?? "", nombre: producto.nombre, categoria_id: producto.categoria_id ? String(producto.categoria_id) : "",
@@ -150,8 +151,8 @@ function FormProducto({ producto, categorias, productos, onCerrar, onGuardado }:
       proxima_llegada: f.proxima_llegada || null,
     };
     const m = margen({ precio: cuerpo.precio_mayor, costo: cuerpo.costo_promedio, tipo_impuesto: f.tipo_impuesto });
-    if (cuerpo.costo_promedio > 0 && m < 0 &&
-        !window.confirm("El precio por mayor queda por debajo del costo (sin ISV). ¿Guardar de todos modos?")) { setGuardando(false); return; }
+    // Primer intento: avisa; si vuelve a presionar Guardar, se guarda igual.
+    if (cuerpo.costo_promedio > 0 && m < 0 && !avisoCosto) { setAvisoCosto(true); setGuardando(false); return; }
     try {
       if (nuevo) await enviar("/productos", cuerpo);
       else await enviar(`/productos/${(producto as Producto).id}`, cuerpo, "PATCH");
@@ -219,6 +220,7 @@ function FormProducto({ producto, categorias, productos, onCerrar, onGuardado }:
             Producto activo (si lo desactivas ya no aparece para vender)
           </label>
         )}
+        {avisoCosto && <Aviso tipo="info">El precio por mayor queda por debajo del costo (sin ISV): se vendería con pérdida. Revisa los precios o presiona Guardar otra vez para guardarlo así.</Aviso>}
         {error && <Aviso>{error}</Aviso>}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <Boton type="button" variante="secundario" onClick={onCerrar}>Cancelar</Boton>

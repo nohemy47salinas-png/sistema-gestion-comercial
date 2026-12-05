@@ -47,6 +47,7 @@ insert into personal (id, nombre, rol) values
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 
+select pruebas.ok(current_setting('TimeZone') = 'America/Tegucigalpa', 'la base usa la hora de Honduras');
 select pruebas.falla($$select registrar_rango_cai('MAL', '000', '002', '01', 1, 10, current_date + 30)$$, 'check', 'CAI con formato inválido se rechaza');
 select pruebas.falla($$update configuracion_fiscal set rtn = '123' where id = 1$$, 'check', 'RTN de la bodega debe tener 14 dígitos');
 update configuracion_fiscal set rtn = '12011972000951', direccion = 'Bo. La Merced, La Paz', telefonos = '2774-1192 / 9567-7320' where id = 1;
