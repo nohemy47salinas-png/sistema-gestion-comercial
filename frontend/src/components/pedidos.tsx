@@ -21,7 +21,7 @@ export function NuevoCliente({ abierto, onCerrar, onCreado }: { abierto: boolean
     <Modal abierto={abierto} titulo="Registrar cliente" onCerrar={onCerrar}>
       <form onSubmit={guardar} className="space-y-4">
         <Campo etiqueta="Nombre"><Entrada required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Campo>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Teléfono"><Entrada value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></Campo>
           <Campo etiqueta="RTN" ayuda="Para factura con RTN"><Entrada value={f.rtn} onChange={(e) => setF({ ...f, rtn: e.target.value })} /></Campo>
         </div>

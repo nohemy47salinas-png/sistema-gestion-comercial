@@ -91,7 +91,7 @@ export default function CierreCaja() {
       {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
 
       {vista === "turno" && (!turno ? <Cargando /> : (
-        <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-6">
           <Tarjeta titulo="Conteo del turno" sinPadding
             accion={<span className="text-xs text-slate-500">{turno.cobros.length} cobros sin cerrar</span>}>
             <Tabla columnas={["Forma de pago", "Contado", "Monto esperado", "Diferencia"]}>

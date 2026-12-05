@@ -44,6 +44,8 @@ export default function Caja() {
   }, [cargar]);
 
   function elegir(p: Pedido) {
+    // En celular el detalle queda abajo: se desplaza hasta él.
+    if (window.innerWidth < 768) setTimeout(() => document.getElementById("detalle-cobro")?.scrollIntoView({ behavior: "smooth" }), 50);
     setSel(p); setForma("efectivo"); setMonto(""); setReferencia(""); setError("");
   }
 
@@ -84,8 +86,8 @@ export default function Caja() {
           </>
         } />
 
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <Tarjeta sinPadding>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)] xl:gap-6">
+        <Tarjeta sinPadding className="min-w-0 md:sticky md:top-[4.5rem] md:self-start xl:top-6">
           <div className="flex items-center gap-2 border-b border-slate-100 p-4">
             <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="N.º de pedido o cliente" className="flex-1" />
             <Boton variante="secundario" onClick={cargar} title="Actualizar" icono={<RefreshCw className="size-4" />} />
@@ -93,11 +95,11 @@ export default function Caja() {
           {!pedidos ? <Cargando /> : lista.length === 0 ? (
             <Vacio icono={<Receipt />} titulo="No hay pedidos por cobrar" texto="Los pedidos nuevos aparecen aquí automáticamente." />
           ) : (
-            <ul className="max-h-[65vh] divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-[40vh] divide-y md:max-h-[calc(100dvh-14rem)] divide-slate-100 overflow-y-auto">
               {lista.map((p) => (
                 <li key={p.id}>
                   <button onClick={() => elegir(p)}
-                    className={cx("flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition",
+                    className={cx("flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition",
                       sel?.id === p.id ? "bg-emerald-50" : "hover:bg-slate-50")}>
                     <div>
                       <p className="text-sm font-semibold">#{p.numero}</p>
@@ -114,7 +116,7 @@ export default function Caja() {
         {!sel ? (
           <Tarjeta><Vacio icono={<Wallet />} titulo="Selecciona un pedido" texto="El detalle y el total a cobrar aparecerán aquí." /></Tarjeta>
         ) : (
-          <div className="grid gap-6 2xl:grid-cols-2">
+          <div id="detalle-cobro" className="grid min-w-0 scroll-mt-16 grid-cols-1 gap-4 xl:gap-6 2xl:grid-cols-2">
             <Tarjeta titulo={`Pedido #${sel.numero}`} accion={<Etiqueta tono="ambar">Pendiente de cobro</Etiqueta>} sinPadding>
               <div className="px-5 pt-3 text-sm text-slate-500">{nombreCliente(sel)}{sel.clientes?.rtn && ` · RTN ${sel.clientes.rtn}`} · Atendió {sel.personal?.nombre ?? "—"}</div>
               <ul className="divide-y divide-slate-100 px-5">
@@ -132,10 +134,10 @@ export default function Caja() {
             </Tarjeta>
 
             <Tarjeta titulo="Forma de pago">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {FORMAS.map((f) => (
                   <button key={f.valor} onClick={() => setForma(f.valor)}
-                    className={cx("flex flex-col items-center gap-2 rounded-xl border-2 px-3 py-4 text-sm font-medium transition",
+                    className={cx("flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-4 text-sm font-medium transition",
                       forma === f.valor ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600 hover:border-slate-300")}>
                     <f.icono className="size-6" /> {f.etiqueta}
                   </button>
@@ -150,7 +152,7 @@ export default function Caja() {
                     </Campo>
                     <div className="flex flex-wrap gap-2">
                       {rapidos.map((v) => (
-                        <button key={v} onClick={() => setMonto(String(v))} className="tabular rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200">
+                        <button key={v} onClick={() => setMonto(String(v))} className="tabular rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-200 sm:py-1.5">
                           {v === total ? "Exacto" : lempiras(v)}
                         </button>
                       ))}

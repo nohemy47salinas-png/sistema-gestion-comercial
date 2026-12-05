@@ -57,7 +57,7 @@ export default function Inicio() {
         }
       />
 
-      <div className={`grid gap-4 sm:grid-cols-2 ${admin ? "xl:grid-cols-5" : "xl:grid-cols-3"}`}>
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 ${admin ? "xl:grid-cols-5" : "xl:grid-cols-3"}`}>
         {perfil.rol !== "atencion_cliente" && (
           <Indicador etiqueta="Ventas de hoy" valor={lempiras(d.ventas_hoy)} detalle={`${d.num_ventas_hoy} cobros`} icono={<Banknote />} />
         )}

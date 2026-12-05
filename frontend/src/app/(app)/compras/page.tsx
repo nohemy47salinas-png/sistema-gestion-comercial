@@ -170,7 +170,7 @@ function NuevaCompra({ abierto, proveedores, impuestos, productos, onCerrar, onG
   return (
     <Modal abierto={abierto} titulo="Registrar compra" descripcion="Ingresa la factura del proveedor. Las cantidades se suman al inventario." onCerrar={onCerrar} ancho="max-w-4xl">
       <form onSubmit={guardar} className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <Campo etiqueta="Proveedor" className="sm:col-span-2">
             <div className="flex gap-2">
               <Selector required value={f.proveedor_id} onChange={(e) => setF({ ...f, proveedor_id: e.target.value })}>
@@ -257,7 +257,7 @@ function FormProveedor({ proveedor, onCerrar, onGuardado }: { proveedor: Proveed
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <Modal abierto={!!proveedor} titulo={nuevo ? "Nuevo proveedor" : "Editar proveedor"} onCerrar={onCerrar} ancho="max-w-2xl">
-      <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={guardar} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Campo etiqueta="Nombre"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
         <Campo etiqueta="Tipo">
           <Selector value={f.tipo} onChange={set("tipo")}><option value="proveedor">Proveedor</option><option value="impulsador">Impulsador de marca</option></Selector>

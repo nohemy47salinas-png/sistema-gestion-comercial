@@ -68,7 +68,7 @@ export default function Personal() {
       {exito && <Aviso tipo="exito" onCerrar={() => setExito("")}>{exito}</Aviso>}
       {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:gap-4 lg:grid-cols-3">
         <Indicador etiqueta="Personal activo" valor={activos.length} icono={<Users />} />
         <Indicador etiqueta="Planilla mensual (salarios)" valor={lempiras(activos.reduce((s, p) => s + Number(p.salario ?? 0), 0))} icono={<Wallet />} tono="sky" />
         <Indicador etiqueta="Pagado este mes" valor={lempiras((pagos ?? []).filter((g) => g.fecha_pago.slice(0, 7) === mes).reduce((s, g) => s + Number(g.monto), 0))} icono={<Wallet />} tono="violet" />
@@ -163,7 +163,7 @@ function TarjetaCredenciales({ nombre, correo, clave, rol }: { nombre: string; c
 
 function SelectorRol({ valor, onCambio }: { valor: Rol; onCambio: (r: Rol) => void }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {(["cajera", "atencion_cliente", "administradora"] as Rol[]).map((r) => (
         <button type="button" key={r} onClick={() => onCambio(r)}
           className={cx("rounded-xl border-2 p-3 text-left transition", valor === r ? "border-emerald-600 bg-emerald-50" : "border-slate-200 hover:border-slate-300")}>
@@ -196,7 +196,7 @@ function NuevoUsuario({ abierto, onCerrar, onCreado }: { abierto: boolean; onCer
     <Modal abierto={abierto} titulo="Nuevo usuario" descripcion="Se crea su acceso (correo y contraseña) y queda registrado en el personal." onCerrar={onCerrar} ancho="max-w-2xl">
       <form onSubmit={guardar} className="space-y-5">
         <div><p className="mb-2 text-sm font-medium text-slate-700">Rol</p><SelectorRol valor={f.rol} onCambio={(rol) => setF({ ...f, rol })} /></div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre completo" className="sm:col-span-2"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
           <Campo etiqueta="Correo (será su usuario)"><Entrada required type="email" value={f.correo} onChange={set("correo")} placeholder="caja1@bodegarivera.com" /></Campo>
           <Campo etiqueta="Contraseña inicial" ayuda="Mínimo 8 caracteres. Puedes cambiarla después.">
@@ -237,7 +237,7 @@ function EditarPersona({ persona, onCerrar, onGuardado }: { persona: Persona | n
     <Modal abierto={!!persona} titulo="Editar datos" descripcion={persona?.correo ?? ""} onCerrar={onCerrar} ancho="max-w-2xl">
       <form onSubmit={guardar} className="space-y-5">
         <div><p className="mb-2 text-sm font-medium text-slate-700">Rol</p><SelectorRol valor={f.rol} onCambio={(rol) => setF({ ...f, rol })} /></div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre completo" className="sm:col-span-2"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
           <Campo etiqueta="Número de identidad"><Entrada value={f.identidad} onChange={set("identidad")} /></Campo>
           <Campo etiqueta="Teléfono"><Entrada value={f.telefono} onChange={set("telefono")} /></Campo>
@@ -286,7 +286,7 @@ function PagoPlanilla({ abierto, personas, onCerrar, onGuardado }: { abierto: bo
   }
   return (
     <Modal abierto={abierto} titulo="Registrar pago de planilla" onCerrar={onCerrar}>
-      <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={guardar} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Campo etiqueta="Persona" className="sm:col-span-2">
           <Selector required value={f.personal_id} onChange={(e) => {
             const p = personas.find((x) => x.id === e.target.value);

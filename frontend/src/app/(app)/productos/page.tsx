@@ -51,7 +51,7 @@ export default function Productos() {
       {exito && <Aviso tipo="exito" onCerrar={() => setExito("")}>{exito}</Aviso>}
       {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:gap-4 lg:grid-cols-3">
         <Indicador etiqueta="Productos activos" valor={activos.length} icono={<Package />} />
         <Indicador etiqueta="Categorías" valor={categorias.length} icono={<Tag />} tono="sky" />
         <Indicador etiqueta="Bajo el mínimo" valor={activos.filter((p) => existencia(p) <= p.stock_minimo).length} icono={<Package />} tono="rose" />
@@ -138,7 +138,7 @@ function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
     <Modal abierto={!!producto} titulo={nuevo ? "Nuevo producto" : "Editar producto"}
       descripcion={nuevo ? "Registra el producto con sus dos precios." : "Si cambias un precio, el anterior se guarda en el historial."} onCerrar={onCerrar} ancho="max-w-2xl">
       <form onSubmit={guardar} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Campo etiqueta="Nombre" className="sm:col-span-2"><Entrada required value={f.nombre} onChange={set("nombre")} /></Campo>
           <Campo etiqueta="Código (opcional)"><Entrada value={f.codigo} onChange={set("codigo")} /></Campo>
           <Campo etiqueta="Categoría">
@@ -150,7 +150,7 @@ function FormProducto({ producto, categorias, onCerrar, onGuardado }: {
           <Campo etiqueta="Unidad"><Entrada value={f.unidad} onChange={set("unidad")} placeholder="unidad, libra, caja…" /></Campo>
           <Campo etiqueta="Stock mínimo" ayuda="Avisa cuando quede esto o menos"><Entrada type="number" min="0" value={f.stock_minimo} onChange={set("stock_minimo")} /></Campo>
         </div>
-        <div className="grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
           <Campo etiqueta="Precio individual (L)"><Entrada required type="number" step="0.01" min="0.01" value={f.precio_individual} onChange={set("precio_individual")} className="tabular" /></Campo>
           <Campo etiqueta="Precio por mayor (L)"><Entrada required type="number" step="0.01" min="0.01" value={f.precio_mayor} onChange={set("precio_mayor")} className="tabular" /></Campo>
           <Campo etiqueta="Por mayor desde" ayuda="Unidades"><Entrada required type="number" min="1" value={f.cantidad_minima_mayor} onChange={set("cantidad_minima_mayor")} /></Campo>
