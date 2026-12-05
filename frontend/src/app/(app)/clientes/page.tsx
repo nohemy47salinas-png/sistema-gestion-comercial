@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { UserPlus, Users } from "lucide-react";
+import { Pencil, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Cliente } from "@/lib/tipos";
 import { NuevoCliente } from "@/components/pedidos";
@@ -11,6 +11,7 @@ export default function Clientes() {
   const [clientes, setClientes] = useState<Cliente[] | null>(null);
   const [q, setQ] = useState("");
   const [nuevo, setNuevo] = useState(false);
+  const [editando, setEditando] = useState<Cliente | null>(null);
   const [error, setError] = useState("");
 
   const cargar = useCallback(async () => {
@@ -27,7 +28,7 @@ export default function Clientes() {
       <Tarjeta sinPadding>
         <div className="border-b border-slate-100 p-4"><Buscador valor={q} onCambio={setQ} placeholder="Buscar por nombre, teléfono o RTN" className="max-w-md" /></div>
         {!clientes ? <Cargando /> : (
-          <Tabla columnas={["Nombre", "Teléfono", "RTN", "Pedidos"]}
+          <Tabla columnas={["Nombre", "Teléfono", "RTN", "Pedidos", ""]}
             vacio={clientes.length === 0 && <Vacio icono={<Users />} titulo="No hay clientes registrados" />}>
             {clientes.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50">
@@ -35,12 +36,13 @@ export default function Clientes() {
                 <Td className="text-slate-600">{c.telefono ?? "—"}</Td>
                 <Td className="text-slate-600">{c.rtn ?? "—"}</Td>
                 <Td className="tabular">{c.pedidos?.[0]?.count ?? 0}</Td>
+                <Td className="text-right"><Boton tamano="sm" variante="fantasma" icono={<Pencil className="size-3.5" />} onClick={() => setEditando(c)}>Editar</Boton></Td>
               </tr>
             ))}
           </Tabla>
         )}
       </Tarjeta>
-      <NuevoCliente abierto={nuevo} onCerrar={() => setNuevo(false)} onCreado={() => cargar()} />
+      <NuevoCliente abierto={nuevo || !!editando} cliente={editando} onCerrar={() => { setNuevo(false); setEditando(null); }} onCreado={() => cargar()} />
     </>
   );
 }

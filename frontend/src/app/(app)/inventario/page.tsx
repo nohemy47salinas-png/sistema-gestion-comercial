@@ -13,13 +13,14 @@ interface Item {
   categorias: { nombre: string } | null; existencias: { cantidad: number; actualizado_en: string } | null;
 }
 interface Movimiento {
-  id: number; tipo: "entrada_compra" | "salida_venta" | "ajuste_conteo"; cantidad: number; nota: string | null; creado_en: string;
+  id: number; tipo: "entrada_compra" | "salida_venta" | "ajuste_conteo" | "anulacion_venta" | "devolucion" | "anulacion_compra"; cantidad: number; nota: string | null; creado_en: string;
   productos: { nombre: string } | null; personal: { nombre: string } | null; compras: { numero_factura: string } | null; pedidos: { numero: number } | null;
 }
 interface ResultadoConteo { producto_id: number; nombre: string; registrado: number; contado: number; diferencia: number }
 
-const TIPO: Record<string, [string, "verde" | "azul" | "ambar"]> = {
+const TIPO: Record<string, [string, "verde" | "azul" | "ambar" | "rojo" | "violeta"]> = {
   entrada_compra: ["Entrada por compra", "verde"], salida_venta: ["Salida por venta", "azul"], ajuste_conteo: ["Ajuste por conteo", "ambar"],
+  anulacion_venta: ["Factura anulada (regresa)", "violeta"], devolucion: ["Devolución de cliente", "violeta"], anulacion_compra: ["Compra anulada (sale)", "rojo"],
 };
 
 type Vista = "existencias" | "conteo" | "movimientos";

@@ -1,13 +1,15 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
-import { numeroPositivo, ok, requerido, solo, traducir } from '../comun/util.js';
+import { documentos, fechaValida, numeroPositivo, ok, requerido, solo, texto, traducir } from '../comun/util.js';
 
 const ROLES_VALIDOS = ['administradora', 'cajera', 'atencion_cliente'];
 const CAMPOS = ['nombre', 'identidad', 'telefono', 'rol', 'salario', 'activo', 'fecha_ingreso'];
 
 function validarClave(clave: string) {
-  if (!clave || clave.length < 8) throw new BadRequestException('La contraseña debe tener al menos 8 caracteres');
+  if (typeof clave !== 'string' || clave.length < 10) throw new BadRequestException('La contraseña debe tener al menos 10 caracteres');
+  if (clave.length > 72) throw new BadRequestException('La contraseña es demasiado larga');
+  if (!/[A-Za-z]/.test(clave) || !/\d/.test(clave)) throw new BadRequestException('La contraseña debe tener letras y números');
 }
 
 function limpiar(body: Record<string, unknown>, parcial = false) {
@@ -16,6 +18,8 @@ function limpiar(body: Record<string, unknown>, parcial = false) {
   if (!parcial || 'rol' in p)
     if (!ROLES_VALIDOS.includes(String(p.rol))) throw new BadRequestException('Elige un rol válido');
   for (const k of ['identidad', 'telefono']) if (p[k] === '') p[k] = null;
+  Object.assign(p, documentos(p, { identidad: true, telefono: true }));
+  if (p.fecha_ingreso) p.fecha_ingreso = fechaValida(p.fecha_ingreso, 'La fecha de ingreso');
   if (p.salario === '' || p.salario === null) p.salario = null;
   else if (p.salario !== undefined) p.salario = numeroPositivo(p.salario, 'El salario', true);
   return p;
@@ -107,13 +111,14 @@ export class PersonalController {
     requerido(body.periodo, 'el período');
     return ok(await req.db.from('pagos_planilla').insert({
       personal_id: body.personal_id, periodo: body.periodo.trim(), monto: numeroPositivo(body.monto, 'El monto'),
-      fecha_pago: body.fecha_pago || undefined, nota: body.nota?.trim() || null, registrado_por: req.usuarioId,
+      fecha_pago: body.fecha_pago ? fechaValida(body.fecha_pago, 'La fecha de pago') : undefined, nota: texto(body.nota), registrado_por: req.usuarioId,
     }).select().single());
   }
 
-  @Post('planilla/pagos/:id/eliminar')
-  async eliminarPago(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number) {
-    ok(await req.db.from('pagos_planilla').delete().eq('id', id));
+  /** Los pagos no se borran: se anulan con motivo (queda en la bitácora). */
+  @Post('planilla/pagos/:id/anular')
+  async anularPago(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number, @Body() body: { motivo: string }) {
+    ok(await req.db.rpc('anular_pago_planilla', { p_id: id, p_motivo: texto(body?.motivo) }));
     return { ok: true };
   }
 }

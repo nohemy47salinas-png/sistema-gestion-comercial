@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X, Loader2, Inbox, AlertCircle, CheckCircle2 } from "lucide-react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -111,8 +111,10 @@ export const ESTADO_PEDIDO: Record<string, [string, Tono]> = {
   pendiente: ["Pendiente de cobro", "ambar"],
   cobrado: ["Cobrado", "verde"],
   cancelado: ["Cancelado", "gris"],
+  anulado: ["Factura anulada", "rojo"],
 };
 export const ESTADO_CIERRE: Record<string, [string, Tono]> = {
+  abierto: ["Caja abierta", "azul"],
   pendiente_revision: ["Pendiente de revisión", "ambar"],
   revisado: ["Revisado", "verde"],
   con_observaciones: ["Con observaciones", "rojo"],
@@ -142,25 +144,46 @@ export function AreaTexto(props: React.TextareaHTMLAttributes<HTMLTextAreaElemen
 }
 
 /* ---------- Ventana emergente ---------- */
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ abierto, titulo, descripcion, onCerrar, children, ancho = "max-w-lg", pie }: {
   abierto: boolean; titulo: string; descripcion?: string; onCerrar: () => void; children: ReactNode; ancho?: string; pie?: ReactNode;
 }) {
+  const id = useId();
+  const caja = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onCerrar);
+  useEffect(() => { cerrar.current = onCerrar; }, [onCerrar]);
   useEffect(() => {
     if (!abierto) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [abierto, onCerrar]);
+    const anterior = document.activeElement as HTMLElement | null;
+    // Pone el foco dentro de la ventana (en el primer campo, o en la ventana misma).
+    const primero = caja.current?.querySelector<HTMLElement>("[autofocus], input, select, textarea") ?? caja.current;
+    primero?.focus();
+    const teclas = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); cerrar.current(); return; }
+      if (e.key !== "Tab" || !caja.current) return;
+      // Mantiene el tabulador dentro de la ventana.
+      const lista = [...caja.current.querySelectorAll<HTMLElement>(ENFOCABLES)];
+      if (lista.length === 0) return;
+      const [a, z] = [lista[0], lista[lista.length - 1]];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    window.addEventListener("keydown", teclas);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", teclas); document.body.style.overflow = ""; anterior?.focus?.(); };
+  }, [abierto]);
   if (!abierto) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className={cx("flex max-h-[94dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-[90dvh] sm:rounded-2xl", ancho)} role="dialog" aria-modal="true">
+      <div ref={caja} tabIndex={-1} className={cx("flex max-h-[94dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl outline-none sm:max-h-[90dvh] sm:rounded-2xl", ancho)}
+        role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={descripcion ? `${id}-d` : undefined}>
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
-            {descripcion && <p className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
+            <h2 id={`${id}-t`} className="text-lg font-semibold text-slate-900">{titulo}</h2>
+            {descripcion && <p id={`${id}-d`} className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
           </div>
-          <button onClick={onCerrar} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
+          <button onClick={onCerrar} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="Cerrar ventana">
             <X className="size-5" />
           </button>
         </header>
@@ -168,6 +191,39 @@ export function Modal({ abierto, titulo, descripcion, onCerrar, children, ancho 
         {pie && <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:rounded-b-2xl sm:px-6">{pie}</footer>}
       </div>
     </div>
+  );
+}
+
+/**
+ * Ventana para confirmar una acción importante (en lugar de la ventanita del navegador).
+ * Con `pedirMotivo`, exige escribir el motivo (anulaciones, devoluciones).
+ */
+export function Confirmar({ abierto, titulo, texto, boton = "Confirmar", peligro, pedirMotivo, onCerrar, onConfirmar }: {
+  abierto: boolean; titulo: string; texto?: ReactNode; boton?: string; peligro?: boolean; pedirMotivo?: boolean;
+  onCerrar: () => void; onConfirmar: (motivo: string) => Promise<void> | void;
+}) {
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
+  useEffect(() => { if (abierto) { setMotivo(""); setError(""); } }, [abierto]);
+  async function aceptar(e: React.FormEvent) {
+    e.preventDefault();
+    if (pedirMotivo && motivo.trim().length < 5) return setError("Escribe el motivo (al menos 5 letras)");
+    setCargando(true); setError("");
+    try { await onConfirmar(motivo.trim()); onCerrar(); } catch (er) { setError((er as Error).message); } finally { setCargando(false); }
+  }
+  return (
+    <Modal abierto={abierto} titulo={titulo} onCerrar={onCerrar}>
+      <form onSubmit={aceptar} className="space-y-4">
+        {texto && <div className="text-sm text-slate-600">{texto}</div>}
+        {pedirMotivo && <Campo etiqueta="Motivo"><AreaTexto required autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>}
+        {error && <Aviso>{error}</Aviso>}
+        <div className="flex justify-end gap-2">
+          <Boton type="button" variante="secundario" onClick={onCerrar}>Volver</Boton>
+          <Boton type="submit" cargando={cargando} className={peligro ? "!bg-red-600 hover:!bg-red-700" : ""}>{boton}</Boton>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -180,10 +236,10 @@ export function Aviso({ tipo = "error", children, onCerrar }: { tipo?: "error" |
     info: "bg-sky-50 text-sky-800 ring-sky-200",
   };
   return (
-    <div className={cx("mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1 ring-inset", estilos[tipo])}>
+    <div role={tipo === "error" ? "alert" : "status"} className={cx("mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1 ring-inset", estilos[tipo])}>
       {tipo === "exito" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertCircle className="mt-0.5 size-4 shrink-0" />}
       <div className="flex-1">{children}</div>
-      {onCerrar && <button onClick={onCerrar} className="opacity-60 hover:opacity-100"><X className="size-4" /></button>}
+      {onCerrar && <button onClick={onCerrar} className="opacity-60 hover:opacity-100" aria-label="Cerrar aviso"><X className="size-4" /></button>}
     </div>
   );
 }
@@ -201,7 +257,7 @@ export function Vacio({ titulo, texto, icono, accion }: { titulo: string; texto?
 
 export function Cargando() {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+    <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
       <Loader2 className="size-5 animate-spin" /> Cargando…
     </div>
   );
@@ -232,9 +288,9 @@ export function Pestanas<T extends string>({ opciones, valor, onCambio }: {
   opciones: { valor: T; etiqueta: string; contador?: number }[]; valor: T; onCambio: (v: T) => void;
 }) {
   return (
-    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
       {opciones.map((o) => (
-        <button key={o.valor} onClick={() => onCambio(o.valor)}
+        <button key={o.valor} role="tab" aria-selected={valor === o.valor} onClick={() => onCambio(o.valor)}
           className={cx(
             "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-3 text-sm font-medium transition sm:py-2.5",
             valor === o.valor ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:text-slate-800",
@@ -253,7 +309,7 @@ export function Buscador({ valor, onCambio, placeholder = "Buscar…", className
   return (
     <div className={cx("relative", className)}>
       <svg className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <input value={valor} onChange={(e) => onCambio(e.target.value)} placeholder={placeholder}
+      <input type="search" value={valor} onChange={(e) => onCambio(e.target.value)} placeholder={placeholder} aria-label={placeholder}
         className={cx(INPUT, "pl-9")} />
     </div>
   );

@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
-import { hoy, ok } from '../comun/util.js';
+import { fechaValida, hoy, ok } from '../comun/util.js';
 
 /** Proceso 7: Generar reportes administrativos (solo consulta). */
 @Controller()
@@ -18,6 +18,27 @@ export class ReportesController {
     if (dias < 0) throw new BadRequestException('La fecha inicial es mayor que la final');
     if (dias > 400) throw new BadRequestException('Elige un período de máximo un año');
     return { desde: d, hasta: h, ...ok(await req.db.rpc('reporte_periodo', { p_desde: d, p_hasta: h })) };
+  }
+
+  /** Libro de ventas para el contador: todas las facturas del período (también las anuladas). */
+  @Get('reportes/libro-ventas')
+  @Roles('administradora')
+  async libroVentas(@Req() req: RequestConUsuario, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    const h = hasta ? fechaValida(hasta, 'La fecha final') : hoy();
+    const d = desde ? fechaValida(desde, 'La fecha inicial') : `${h.slice(0, 8)}01`;
+    return ok(await req.db.rpc('libro_ventas', { p_desde: d, p_hasta: h }));
+  }
+
+  /** Bitácora: quién cambió qué y cuándo. */
+  @Get('reportes/bitacora')
+  @Roles('administradora')
+  async bitacora(@Req() req: RequestConUsuario, @Query('tabla') tabla?: string) {
+    let q = req.db.from('bitacora').select('*').order('creado_en', { ascending: false }).limit(300);
+    if (tabla) q = q.eq('tabla', tabla);
+    const filas = ok(await q);
+    const personas = ok(await req.db.from('personal').select('id, nombre'));
+    const nombre = new Map(personas.map((p) => [p.id, p.nombre]));
+    return filas.map((f) => ({ ...f, usuario: f.usuario_id ? nombre.get(f.usuario_id) ?? 'Sistema' : 'Sistema' }));
   }
 
   @Get('reportes/ganancia-mensual')
@@ -40,7 +61,8 @@ export class ReportesController {
       .filter((p) => p.cantidad <= p.stock_minimo)
       .sort((a, b) => a.cantidad - b.cantidad);
     const cobrosHoy = rol === 'atencion_cliente' ? [] : ok(await req.db.from('cobros')
-      .select('total, forma_pago, cobrado_en').gte('cobrado_en', desdeHoy));
+      .select('total, forma_pago, cobrado_en').eq('estado', 'vigente').gte('cobrado_en', desdeHoy));
+    const facturacion = ok(await req.db.rpc('estado_facturacion'));
     const pedidosHoy = ok(await req.db.from('pedidos').select('estado').gte('creado_en', desdeHoy));
     const base = {
       rol, nombre: req.perfil.nombre, dia,
@@ -51,6 +73,7 @@ export class ReportesController {
       existencias_bajas: existenciasBajas.slice(0, 8),
       num_existencias_bajas: existenciasBajas.length,
       num_productos: bajas.length,
+      facturacion,
     };
     if (rol !== 'administradora') return base;
     const desde7 = new Date(Date.parse(dia) - 6 * 86400000).toISOString().slice(0, 10);
@@ -64,7 +87,13 @@ export class ReportesController {
       ...base,
       ventas_7_dias: rep.por_dia,
       top_productos: rep.top_productos,
-      mes: { ventas: mes.ventas, compras: mes.compras, planilla: mes.planilla, ganancia: mes.ganancia },
+      mes: {
+        ventas: mes.ventas, ventas_sin_isv: mes.ventas_sin_isv, costo_vendido: mes.costo_vendido,
+        ganancia_bruta: mes.ganancia_bruta, planilla: mes.planilla,
+        gastos: Number(mes.gastos) + Number(mes.gastos_caja), ganancia: mes.ganancia,
+      },
+      cierres_con_faltante: ok(await req.db.from('cierres_caja').select('id').lt('diferencia', 0)
+        .eq('estado', 'pendiente_revision')).length,
       cierres_pendientes: cierresPendientes.length,
       documentos_por_vencer: docs,
     };

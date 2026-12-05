@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
-import { ok, requerido, solo } from '../comun/util.js';
+import { fechaValida, ok, requerido, solo } from '../comun/util.js';
 
 const CAMPOS = ['titulo', 'tipo', 'descripcion', 'archivo_ruta', 'fecha_documento', 'fecha_vencimiento'];
 
@@ -9,6 +9,7 @@ function limpiar(body: Record<string, unknown>, parcial = false) {
   if (!parcial || 'titulo' in d) requerido(d.titulo, 'el título');
   if (!parcial || 'tipo' in d) requerido(d.tipo, 'el tipo de documento');
   for (const k of ['descripcion', 'archivo_ruta', 'fecha_documento', 'fecha_vencimiento']) if (d[k] === '') d[k] = null;
+  for (const k of ['fecha_documento', 'fecha_vencimiento']) if (d[k]) d[k] = fechaValida(d[k], 'La fecha');
   return d;
 }
 
@@ -18,8 +19,9 @@ function limpiar(body: Record<string, unknown>, parcial = false) {
 @Roles('administradora')
 export class DocumentosController {
   @Get()
-  async listar(@Req() req: RequestConUsuario) {
-    return ok(await req.db.from('documentos').select('*, personal(nombre)').order('creado_en', { ascending: false }));
+  async listar(@Req() req: RequestConUsuario, @Query('archivados') archivados?: string) {
+    return ok(await req.db.from('documentos').select('*, personal(nombre)')
+      .eq('archivado', archivados === '1').order('creado_en', { ascending: false }));
   }
 
   @Post()
@@ -32,11 +34,9 @@ export class DocumentosController {
     return ok(await req.db.from('documentos').update(limpiar(body, true)).eq('id', id).select().single());
   }
 
-  @Delete(':id')
-  async eliminar(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number) {
-    const doc = ok(await req.db.from('documentos').select('archivo_ruta').eq('id', id).single());
-    if (doc.archivo_ruta) await req.db.storage.from('documentos').remove([doc.archivo_ruta]);
-    ok(await req.db.from('documentos').delete().eq('id', id));
-    return { ok: true };
+  /** Los documentos no se borran: se archivan (y se pueden recuperar). */
+  @Post(':id/archivar')
+  async archivar(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number, @Body() body: { archivado?: boolean }) {
+    return ok(await req.db.from('documentos').update({ archivado: body?.archivado !== false }).eq('id', id).select().single());
   }
 }
