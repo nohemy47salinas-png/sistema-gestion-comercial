@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Las pantallas cargan sus datos en el navegador, así que no aplica la revisión de
+  // "navegación instantánea": solo se revisan las pantallas que la pidan con `instant`.
+  // Sin esto, el modo de desarrollo marca un error en cada pantalla.
+  experimental: { instantInsights: { validationLevel: "manual-warning" } },
   turbopack: {
     rules: {
       "*.css": {
