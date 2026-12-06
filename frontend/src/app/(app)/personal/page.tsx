@@ -156,8 +156,8 @@ function TarjetaCredenciales({ nombre, correo, clave, rol }: { nombre: string; c
   const texto = `Bodega Rivera — acceso al sistema\nNombre: ${nombre}\nRol: ${NOMBRE_ROL[rol]}\nCorreo: ${correo}\nContraseña: ${clave}\nEntrar en: ${location.origin}/login`;
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
-        <div className="mb-3 flex items-center gap-2 text-emerald-800"><ShieldCheck className="size-5" /><span className="font-semibold">{nombre}</span><Etiqueta tono={TONO_ROL[rol]}>{NOMBRE_ROL[rol]}</Etiqueta></div>
+      <div className="rounded-xl border border-marca-200 bg-marca-50 p-5">
+        <div className="mb-3 flex items-center gap-2 text-marca-900"><ShieldCheck className="size-5" /><span className="font-semibold">{nombre}</span><Etiqueta tono={TONO_ROL[rol]}>{NOMBRE_ROL[rol]}</Etiqueta></div>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3"><dt className="text-slate-600">Correo</dt><dd className="font-mono font-medium">{correo}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-600">Contraseña</dt><dd className="font-mono text-base font-semibold tracking-wider">{clave}</dd></div>
@@ -176,7 +176,7 @@ function SelectorRol({ valor, onCambio }: { valor: Rol; onCambio: (r: Rol) => vo
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {(["cajera", "atencion_cliente", "administradora"] as Rol[]).map((r) => (
         <button type="button" key={r} onClick={() => onCambio(r)}
-          className={cx("rounded-xl border-2 p-3 text-left transition", valor === r ? "border-emerald-600 bg-emerald-50" : "border-slate-200 hover:border-slate-300")}>
+          className={cx("rounded-xl border-2 p-3 text-left transition", valor === r ? "border-marca-700 bg-marca-50 shadow-md shadow-marca-900/10" : "border-slate-200 hover:border-slate-300")}>
           <p className="text-sm font-semibold">{NOMBRE_ROL[r]}</p>
           <p className="mt-0.5 text-xs text-slate-500">{DESC_ROL[r]}</p>
         </button>

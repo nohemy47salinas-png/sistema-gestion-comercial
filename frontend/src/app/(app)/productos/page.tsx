@@ -73,7 +73,7 @@ export default function Productos() {
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </Selector>
           <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={verInactivos} onChange={(e) => setVerInactivos(e.target.checked)} className="accent-emerald-600" /> Ver inactivos
+            <input type="checkbox" checked={verInactivos} onChange={(e) => setVerInactivos(e.target.checked)} className="accent-marca-700" /> Ver inactivos
           </label>
         </div>
         {!productos ? <Cargando /> : (
@@ -84,7 +84,7 @@ export default function Productos() {
               const hay = existencia(p);
               return (
                 <tr key={p.id} className="hover:bg-slate-50">
-                  <Td><p className="font-medium">{p.nombre}</p><p className="text-xs text-slate-500">{p.codigo ? `Código ${p.codigo} · ` : ""}{p.unidad}</p></Td>
+                  <Td className="min-w-48"><p className="font-semibold text-marca-950">{p.nombre}</p><p className="text-xs text-slate-500">{p.codigo ? `Código ${p.codigo} · ` : ""}{p.unidad}</p></Td>
                   <Td className="text-slate-600">{p.categorias?.nombre ?? "—"}</Td>
                   <Td><Etiqueta tono={p.tipo_impuesto === "exento" ? "gris" : "azul"}>{NOMBRE_IMPUESTO[p.tipo_impuesto]}</Etiqueta></Td>
                   <Td className="tabular font-medium">{lempiras(p.precio_individual)}
@@ -215,7 +215,7 @@ function FormProducto({ producto, categorias, productos, onCerrar, onGuardado }:
         </details>
         {!nuevo && (
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} className="accent-emerald-600" />
+            <input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} className="accent-marca-700" />
             Producto activo (si lo desactivas ya no aparece para vender)
           </label>
         )}
@@ -240,7 +240,7 @@ function Historial({ producto, onCerrar }: { producto: Producto | null; onCerrar
   return (
     <Modal abierto={!!producto} titulo="Historial de precios" descripcion={producto?.nombre} onCerrar={onCerrar}>
       {producto && (
-        <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <div className="mb-4 rounded-lg bg-marca-50 px-4 py-3 text-sm text-marca-900">
           Precio vigente: <b className="tabular">{lempiras(producto.precio_individual)}</b> individual · <b className="tabular">{lempiras(producto.precio_mayor)}</b> por mayor
         </div>
       )}

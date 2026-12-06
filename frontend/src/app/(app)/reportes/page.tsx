@@ -193,7 +193,7 @@ function Resumen() {
               const [d, h] = p.rango();
               return (
                 <button key={p.etiqueta} onClick={() => { setDesde(d); setHasta(h); cargar(d, h); }}
-                  className={cx("rounded-lg px-3 py-2 text-sm font-medium", desde === d && hasta === h ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")}>
+                  className={cx("rounded-xl px-3.5 py-2 text-sm font-semibold transition", desde === d && hasta === h ? "bg-gradient-to-b from-marca-700 to-marca-900 text-white shadow-md shadow-marca-900/25" : "bg-slate-100 text-slate-700 hover:bg-slate-200")}>
                   {p.etiqueta}
                 </button>
               );

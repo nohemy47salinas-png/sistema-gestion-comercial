@@ -141,7 +141,7 @@ function TurnoActual({ turno, onCerrado }: { turno: Turno; onCerrado: (c: Cierre
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:gap-6">
       <div className="space-y-4">
         <Tarjeta titulo="1. Cuenta el efectivo de la gaveta" accion={
-          <button className="text-xs font-medium text-emerald-700 hover:underline" onClick={() => setPorBilletes(!porBilletes)}>
+          <button className="text-xs font-medium text-marca-700 hover:underline" onClick={() => setPorBilletes(!porBilletes)}>
             {porBilletes ? "Escribir el total directo" : "Contar por billetes"}
           </button>}>
           {porBilletes ? (

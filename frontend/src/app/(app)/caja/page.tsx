@@ -78,7 +78,7 @@ function AbrirCaja({ onAbierta }: { onAbierta: () => void }) {
   return (
     <Tarjeta className="mx-auto max-w-md">
       <form onSubmit={abrir} className="space-y-4 text-center">
-        <LockOpen className="mx-auto size-10 text-emerald-600" />
+        <LockOpen className="mx-auto size-10 text-marca-600" />
         <div>
           <h2 className="text-lg font-semibold">Abrir caja</h2>
           <p className="mt-1 text-sm text-slate-500">Cuenta el dinero con el que empiezas (fondo o sencillo) y escríbelo. Al cerrar, el sistema lo tomará en cuenta.</p>
@@ -202,13 +202,19 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
   return (
     <>
       {turno && (
-        <p className="mb-3 text-sm text-slate-600">
-          Mi turno: <span className="tabular font-semibold text-slate-900">{lempiras(turno.total)}</span> en {turno.cobros.length} facturas
-          {turno.efectivo_esperado !== undefined && <> · Efectivo que debe haber en la gaveta: <span className="tabular font-semibold text-slate-900">{lempiras(turno.efectivo_esperado)}</span></>}
-        </p>
+        <div className="mb-4 flex flex-wrap gap-2 text-sm">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-slate-600 shadow-suave ring-1 ring-slate-200/70">
+            <span className="size-2 animate-pulse rounded-full bg-emerald-500" /> Mi turno: <b className="tabular text-marca-950">{lempiras(turno.total)}</b> en {turno.cobros.length} facturas
+          </span>
+          {turno.efectivo_esperado !== undefined && (
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-slate-600 shadow-suave ring-1 ring-slate-200/70">
+              <Banknote className="size-4 text-marca-600" /> Efectivo en la gaveta: <b className="tabular text-marca-950">{lempiras(turno.efectivo_esperado)}</b>
+            </span>
+          )}
+        </div>
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)] xl:gap-6">
-        <Tarjeta sinPadding className="min-w-0 md:sticky md:top-[4.5rem] md:self-start xl:top-6">
+        <Tarjeta sinPadding className="min-w-0 md:sticky md:top-[4.5rem] md:self-start xl:top-[5.75rem]">
           <div className="flex items-center gap-2 border-b border-slate-100 p-4">
             <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="N.º de pedido o cliente" className="flex-1" />
             <Boton variante="secundario" onClick={cargar} title="Actualizar" aria-label="Actualizar pedidos" icono={<RefreshCw className="size-4" />} />
@@ -221,12 +227,13 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
                 <li key={p.id}>
                   <button onClick={() => elegir(p)} aria-pressed={sel?.id === p.id}
                     className={cx("flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition",
-                      sel?.id === p.id ? "bg-emerald-50" : "hover:bg-slate-50")}>
-                    <div>
-                      <p className="text-sm font-semibold">#{p.numero}</p>
-                      <p className="text-xs text-slate-600">{nombreCliente(p)} · {hora(p.creado_en)} · {p.pedido_detalle.length} productos</p>
+                      sel?.id === p.id ? "bg-marca-50 shadow-[inset_4px_0_0_var(--color-acento-600)]" : "hover:bg-slate-50")}>
+                    <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl text-xs font-extrabold transition", sel?.id === p.id ? "bg-gradient-to-br from-marca-700 to-marca-950 text-white shadow-md shadow-marca-900/25" : "bg-marca-50 text-marca-700")}><Receipt className="size-[18px]" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-marca-950">Pedido #{p.numero}</p>
+                      <p className="truncate text-xs text-slate-500">{nombreCliente(p)} · {hora(p.creado_en)} · {p.pedido_detalle.length} productos</p>
                     </div>
-                    <span className="tabular text-sm font-semibold">{lempiras(p.total)}</span>
+                    <span className="tabular text-sm font-bold text-marca-950">{lempiras(p.total)}</span>
                   </button>
                 </li>
               ))}
@@ -250,9 +257,9 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 flex items-baseline justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-4">
-                <span className="font-semibold">Total a cobrar{cliente.registro_exonerado.trim() && " (exonerado, sin ISV)"}</span>
-                <span className="tabular text-3xl font-semibold text-emerald-700">{lempiras(total)}</span>
+              <div className="mt-2 flex items-baseline justify-between border-t border-slate-100 bg-gradient-to-r from-marca-50/40 to-marca-50 px-5 py-4">
+                <span className="font-bold text-marca-950">Total a cobrar{cliente.registro_exonerado.trim() && " (exonerado, sin ISV)"}</span>
+                <span className="tabular text-3xl font-extrabold tracking-tight text-marca-900">{lempiras(total)}</span>
               </div>
             </Tarjeta>
 
@@ -260,8 +267,8 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
               <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label="Forma de pago">
                 {FORMAS.map((f) => (
                   <button type="button" key={f.valor} role="radio" aria-checked={forma === f.valor} onClick={() => setForma(f.valor)}
-                    className={cx("flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-4 text-sm font-medium transition",
-                      forma === f.valor ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600 hover:border-slate-300")}>
+                    className={cx("flex flex-col items-center gap-2 rounded-2xl border-2 px-2 py-4 text-sm font-semibold transition active:scale-95",
+                      forma === f.valor ? "border-marca-700 bg-marca-50 text-marca-900 shadow-md shadow-marca-900/10" : "border-slate-200 text-slate-600 hover:border-marca-300 hover:bg-marca-50/40")}>
                     <f.icono className="size-6" /> {f.etiqueta}
                   </button>
                 ))}
@@ -275,14 +282,14 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
                     </Campo>
                     <div className="flex flex-wrap gap-2">
                       {rapidos.map((v) => (
-                        <button type="button" key={v} onClick={() => setMonto(String(v))} className="tabular rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-200 sm:py-1.5">
+                        <button type="button" key={v} onClick={() => setMonto(String(v))} className={cx("tabular rounded-xl px-3.5 py-2.5 text-sm font-semibold transition active:scale-95 sm:py-1.5", Number(monto) === v ? "bg-marca-900 text-white shadow-md shadow-marca-900/25" : "bg-marca-50 text-marca-800 ring-1 ring-inset ring-marca-100 hover:bg-marca-100")}>
                           {v === total ? "Exacto" : lempiras(v)}
                         </button>
                       ))}
                     </div>
-                    <div aria-live="polite" className={cx("flex items-baseline justify-between rounded-lg px-4 py-3", cambio >= 0 && monto ? "bg-sky-50 text-sky-900" : "bg-slate-50 text-slate-600")}>
+                    <div aria-live="polite" className={cx("flex items-baseline justify-between rounded-xl px-4 py-3 transition", cambio >= 0 && monto ? "bg-gradient-to-r from-emerald-50 to-emerald-100/60 text-emerald-900 ring-1 ring-emerald-200" : "bg-slate-50 text-slate-600")}>
                       <span className="text-sm font-medium">Cambio a entregar</span>
-                      <span className="tabular text-xl font-semibold">{monto ? (cambio >= 0 ? lempiras(cambio) : "Falta dinero") : "—"}</span>
+                      <span className="tabular text-2xl font-extrabold">{monto ? (cambio >= 0 ? lempiras(cambio) : "Falta dinero") : "—"}</span>
                     </div>
                   </>
                 ) : (
@@ -291,7 +298,7 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
                   </Campo>
                 )}
 
-                <details className="rounded-lg border border-slate-200 px-4 py-3" open={!!cliente.cliente_rtn}>
+                <details className="rounded-xl border border-slate-200 px-4 py-3" open={!!cliente.cliente_rtn}>
                   <summary className="cursor-pointer text-sm font-medium text-slate-700">Datos del cliente en la factura</summary>
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Campo etiqueta="RTN del cliente" ayuda={rtnMal ? "Debe tener 14 números" : "Vacío = consumidor final"}>
@@ -306,7 +313,7 @@ function Cobrar({ puedeFacturar, onCobro }: { puedeFacturar: boolean; onCobro: (
                 </details>
 
                 {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
-                <Boton type="submit" tamano="lg" className="w-full" cargando={cobrando} disabled={deshabilitado}>
+                <Boton type="submit" tamano="lg" variante="acento" className="w-full" cargando={cobrando} disabled={deshabilitado}>
                   Confirmar cobro de {lempiras(total)}
                 </Boton>
                 <p className="text-center text-xs text-slate-500">Presiona Enter para confirmar</p>
@@ -448,7 +455,7 @@ function Devolucion({ cobro, onCerrar, onHecha }: { cobro: Cobro | null; onCerra
         </table>
         <Campo etiqueta="Motivo"><AreaTexto required value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. Producto vencido, empaque dañado" /></Campo>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="accent-emerald-600" checked={reingresa} onChange={(e) => setReingresa(e.target.checked)} />
+          <input type="checkbox" className="accent-marca-700" checked={reingresa} onChange={(e) => setReingresa(e.target.checked)} />
           El producto está en buen estado y regresa al inventario
         </label>
         <div className="flex items-baseline justify-between rounded-lg bg-amber-50 px-4 py-3 text-amber-900">

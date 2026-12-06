@@ -298,7 +298,7 @@ function FormProveedor({ proveedor, onCerrar, onGuardado }: { proveedor: Proveed
         <Campo etiqueta="Teléfono"><Entrada value={f.telefono} onChange={set("telefono")} /></Campo>
         <Campo etiqueta="Correo"><Entrada type="email" value={f.correo} onChange={set("correo")} /></Campo>
         <Campo etiqueta="Dirección" className="sm:col-span-2"><Entrada value={f.direccion} onChange={set("direccion")} /></Campo>
-        {!nuevo && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-emerald-600" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /> Activo</label>}
+        {!nuevo && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-marca-700" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /> Activo</label>}
         {error && <div className="sm:col-span-2"><Aviso>{error}</Aviso></div>}
         <div className="flex justify-end gap-2 sm:col-span-2"><Boton type="button" variante="secundario" onClick={onCerrar}>Cancelar</Boton><Boton type="submit">Guardar</Boton></div>
       </form>
