@@ -1,0 +1,26 @@
+# Publicación del backend (API) en Render con un clic: Render > New > Blueprint > este repositorio.
+# Render pide en pantalla los valores marcados con "sync: false" (claves de Supabase y dirección del frontend).
+services:
+  - type: web
+    name: bodega-rivera-api
+    runtime: node
+    region: virginia
+    plan: free          # Cámbialo a "starter" para que no se apague a los 15 minutos sin uso.
+    rootDir: backend
+    # --include=dev: hacen falta las herramientas de compilación aunque NODE_ENV sea production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PERMITIR_RED_LOCAL
+        value: "0"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

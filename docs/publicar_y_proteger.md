@@ -22,19 +22,20 @@ Los precios cambian: revísalos en la página de cada servicio antes de contrata
 | Base de datos | Supabase | Ya está ahí. El plan Pro incluye respaldo diario y protección de contraseñas filtradas. |
 
 ### Backend en Render
-1. New > Web Service > conecta este repositorio. *Root directory*: `backend`.
-2. Build: `npm ci && npm run build` · Start: `npm run start:prod`.
-3. Variables de entorno:
-   - `NODE_ENV=production`
-   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (la **nueva** clave secreta)
-   - `FRONTEND_URL=https://tu-dominio` (puedes poner varias direcciones separadas por coma)
-   - `PERMITIR_RED_LOCAL=1` solo si también se usará desde tablets en la red de la tienda con el sistema local.
-4. *Health check path*: `/`.
+La forma más fácil es con el archivo `render.yaml` que ya está en el repositorio:
+1. Render > **New** > **Blueprint** > elige este repositorio > **Connect**.
+2. Render pide cuatro valores: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (la **nueva** clave secreta) y `FRONTEND_URL` (la dirección del frontend; si aún no la tienes pon `http://localhost:3000` y cámbiala después).
+3. Presiona **Deploy Blueprint**. `NODE_ENV=production`, los comandos y el *health check* ya vienen puestos.
+
+Si prefieres crearlo a mano (New > Web Service): *Root directory* `backend`, Build `npm ci --include=dev && npm run build`, Start `npm run start:prod`, *Health check path* `/`, y las mismas variables más `NODE_ENV=production`. Ojo: con solo `npm ci` la compilación falla, porque con `NODE_ENV=production` no se instalan las herramientas de compilación.
+
+`render.yaml` usa el plan **free** para empezar. Para uso real en la bodega cambia el servicio a **Starter** en Render > Settings > Instance Type.
 
 ### Frontend en Vercel
 1. Importa el repositorio. *Root directory*: `frontend`.
 2. Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `NEXT_PUBLIC_API_URL=https://tu-backend.onrender.com`.
-3. Si tienes dominio propio (por ejemplo `sistema.bodegarivera.hn`), agrégalo en Vercel > Domains; el candado https es automático.
+3. Si tienes dominio propio (por ejemplo `sistema.bodegarivera.hn`), agrégalo en Vercel > Domains; el candado https es automático. Después agrega ese dominio también en `FRONTEND_URL` del backend (separado por coma).
+4. Si cambias una variable `NEXT_PUBLIC_…`, vuelve a publicar (Deployments > ⋯ > Redeploy): se graban al compilar.
 
 ## 3. Lo que el backend ya hace para protegerse
 - Cabeceras de seguridad (helmet) y sin la cabecera `x-powered-by`.
