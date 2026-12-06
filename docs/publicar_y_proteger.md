@@ -6,7 +6,7 @@ Los precios cambian: revísalos en la página de cada servicio antes de contrata
 ## 1. Antes de publicar (obligatorio)
 
 1. **Cambia la clave secreta de Supabase.** En Supabase > Project Settings > API Keys, crea una nueva clave secreta (`sb_secret_…`), ponla en el backend y desactiva la anterior. La clave vieja se compartió por chat, así que hay que considerarla expuesta.
-2. **Aplica todas las migraciones** de `supabase/migrations/` (en orden). La `20261207000000_hora_honduras.sql` hace que los reportes usen la hora de Honduras.
+2. **Aplica todas las migraciones** de `supabase/migrations/` (en orden). Revisa en Supabase > Database > Migrations que estén todas. La `20261207000000_hora_honduras.sql` hace que los reportes usen la hora de Honduras.
 3. **Protege las cuentas** en Supabase > Authentication:
    - *Policies / Passwords*: largo mínimo **10**, que pida letras y números, y activa **Leaked password protection** (rechaza contraseñas filtradas). Esta opción necesita el plan Pro.
    - *Sign In / Providers > Email*: desactiva **Allow new users to sign up** (solo la administradora crea usuarios desde el sistema).
@@ -42,6 +42,9 @@ Los precios cambian: revísalos en la página de cada servicio antes de contrata
 - Solicitudes de máximo 200 KB.
 - En producción solo acepta pedidos desde la dirección del frontend (CORS), no desde cualquier equipo de la red.
 - Todas las reglas de dinero e inventario se validan dentro de la base de datos, aunque alguien llame la API directamente.
+- El **costo** de los productos y de cada venta solo lo ve la administradora, también si alguien consulta la base directamente con su sesión (permisos por columna, migración `20261208000000_seguridad_costos.sql`). En migraciones nuevas no uses `grant select on all tables`: daría otra vez acceso a esas columnas.
+- Los archivos de documentos aceptan máximo 10 MB y solo PDF, imágenes, Word y Excel.
+- Las pantallas envían cabeceras de seguridad: no se pueden meter dentro de otra página (evita engaños de clic).
 
 ## 4. Respaldos
 - **Supabase Pro**: respaldo diario automático (7 días). Es la opción más simple.

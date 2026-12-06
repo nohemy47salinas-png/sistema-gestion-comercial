@@ -92,8 +92,11 @@ export class PersonalController {
 
   /** 6.6 Cambia la contraseña de un usuario (por ejemplo, si la olvidó). */
   @Post(':id/clave')
-  async cambiarClave(@Param('id', ParseUUIDPipe) id: string, @Body() body: { clave: string }) {
+  async cambiarClave(@Req() req: RequestConUsuario, @Param('id', ParseUUIDPipe) id: string, @Body() body: { clave: string }) {
     validarClave(body?.clave);
+    // Solo se cambian contraseñas de personas registradas en la bodega (la base confirma que es la administradora).
+    const persona = ok(await req.db.from('personal').select('id').eq('id', id).maybeSingle());
+    if (!persona) throw new BadRequestException('Esa persona no está registrada en el personal');
     const { error } = await this.supabase.admin().auth.admin.updateUserById(id, { password: body.clave });
     if (error) throw new BadRequestException(`No se pudo cambiar la contraseña: ${error.message}`);
     return { ok: true };

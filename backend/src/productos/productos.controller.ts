@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
+import { COLUMNAS_PRODUCTO } from '../comun/columnas.js';
 import { dineroOpcional, fechaValida, numeroPositivo, ok, requerido, solo } from '../comun/util.js';
 
 const CAMPOS = [
@@ -34,6 +35,13 @@ function validarProducto(body: Record<string, unknown>, parcial = false) {
   return p;
 }
 
+/** Agrega el costo promedio a cada producto (solo funciona con la sesión de la administradora). */
+async function conCosto<T extends { id: number }>(req: RequestConUsuario, productos: T[]) {
+  const costos = ok(await req.db.rpc('costos_productos')) as { id: number; costo_promedio: number }[];
+  const mapa = new Map(costos.map((c) => [Number(c.id), Number(c.costo_promedio)]));
+  return productos.map((p) => ({ ...p, costo_promedio: mapa.get(Number(p.id)) ?? 0 }));
+}
+
 /** Proceso 1: Gestionar productos y precios. */
 @Controller('productos')
 @UseGuards(AuthGuard)
@@ -42,10 +50,10 @@ export class ProductosController {
   @Get()
   async listar(@Req() req: RequestConUsuario) {
     const productos = ok(await req.db.from('productos')
-      .select('*, existencias(cantidad), categorias(nombre), equivalente:productos!productos_equivalente_id_fkey(id, nombre)').order('nombre'));
-    // El costo solo lo ve la administradora.
-    if (req.perfil.rol === 'administradora') return productos;
-    return productos.map(({ costo_promedio: _c, ...resto }) => resto);
+      .select(`${COLUMNAS_PRODUCTO}, existencias(cantidad), categorias(nombre), equivalente:productos!productos_equivalente_id_fkey(id, nombre)`)
+      .order('nombre'));
+    // El costo solo lo ve la administradora (la base lo oculta a los demás roles).
+    return req.perfil.rol === 'administradora' ? conCosto(req, productos) : productos;
   }
 
   /** 1.3 Registrar producto. 1.2 detecta duplicados (índice único por nombre). */
@@ -56,7 +64,8 @@ export class ProductosController {
     const { data: existe } = await req.db.from('productos').select('id, nombre')
       .ilike('nombre', String(p.nombre)).maybeSingle();
     if (existe) throw new BadRequestException(`"${existe.nombre}" ya existe. Edítalo para actualizar su precio.`);
-    return ok(await req.db.from('productos').insert(p).select().single());
+    const creado = ok(await req.db.from('productos').insert(p).select(COLUMNAS_PRODUCTO).single());
+    return (await conCosto(req, [creado]))[0];
   }
 
   /** 1.3 Actualizar producto o precio vigente (el anterior queda en el historial). */
@@ -64,7 +73,8 @@ export class ProductosController {
   @Roles('administradora')
   async actualizar(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number, @Body() body: Record<string, unknown>) {
     const p = validarProducto(body, true);
-    return ok(await req.db.from('productos').update(p).eq('id', id).select().single());
+    const actualizado = ok(await req.db.from('productos').update(p).eq('id', id).select(COLUMNAS_PRODUCTO).single());
+    return (await conCosto(req, [actualizado]))[0];
   }
 
   @Get(':id/historial')

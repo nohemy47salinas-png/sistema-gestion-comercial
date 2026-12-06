@@ -73,7 +73,7 @@ select registrar_compra((select id from proveedores limit 1), 'F-001', current_d
   jsonb_build_object('producto_id', (select valor from pruebas.ids where clave='cerveza'), 'cantidad', 5, 'costo_unitario', 30)));
 select registrar_compra((select id from proveedores limit 1), 'F-002', current_date, jsonb_build_array(
   jsonb_build_object('producto_id', (select valor from pruebas.ids where clave='arroz'), 'cantidad', 10, 'costo_unitario', 17)));
-select pruebas.ok((select costo_promedio from productos where nombre = 'Arroz 1 lb') = 16, 'costo promedio del arroz = (10×15 + 10×17)/20 = 16');
+select pruebas.ok((select c.costo_promedio from costos_productos() c join productos p using (id) where p.nombre = 'Arroz 1 lb') = 16, 'costo promedio del arroz = (10×15 + 10×17)/20 = 16');
 select pruebas.ok((select cantidad from existencias e join productos p on p.id = e.producto_id where p.nombre = 'Arroz 1 lb') = 20, 'existencia del arroz = 20');
 select pruebas.ok((select impuesto from compras where numero_factura = 'F-001') = round(10*16*0.15 + 5*30*0.18, 2), 'ISV de compra calculado por línea (15% y 18%)');
 select pruebas.falla($$select registrar_compra((select id from proveedores limit 1), 'F-001', current_date, '[{"producto_id":1,"cantidad":1,"costo_unitario":1}]')$$, 'ya fue registrada', 'factura de compra duplicada se rechaza');
@@ -179,6 +179,23 @@ begin
   perform pruebas.ok((r->>'ganancia')::numeric = v_sin_isv - v_costo - 50, 'reporte: ganancia neta resta gastos, NO las compras');
   perform pruebas.ok((r->>'anuladas')::int = 1, 'reporte: cuenta las facturas anuladas');
 end $$;
+select pruebas.ok((select count(*) from ganancia_mensual()) >= 1, 'la administradora ve la ganancia mensual');
+select pruebas.falla($$select costo_promedio from productos$$, 'permission denied', 'ni con sesión de administradora se lee el costo directo de la tabla (usa costos_productos)');
+
+-- ===================== Costos ocultos para los otros roles =====================
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+select pruebas.falla($$select costo_promedio from productos$$, 'permission denied', 'la cajera no lee el costo de los productos');
+select pruebas.falla($$select * from pedido_detalle$$, 'permission denied', 'la cajera no lee el costo de las ventas');
+select pruebas.falla($$select costo_unitario from devolucion_detalle$$, 'permission denied', 'la cajera no lee el costo de las devoluciones');
+select pruebas.falla($$select * from costos_productos()$$, 'permiso', 'la cajera no usa costos_productos');
+select pruebas.falla($$select * from ganancia_mensual()$$, 'permiso', 'la cajera no ve la ganancia mensual');
+select pruebas.falla($$select * from reporte_ganancia_mensual$$, 'permission denied', 'la vista de ganancia no se lee directo');
+select pruebas.ok((select count(*) from productos where nombre = 'Arroz 1 lb') = 1, 'la cajera sí ve el catálogo (sin costo)');
+select pruebas.ok((select count(*) from pedido_detalle where precio_unitario > 0) > 0, 'la cajera sí ve las líneas de pedido (sin costo)');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ac', false);
+select pruebas.falla($$select costo_promedio from productos$$, 'permission denied', 'atención al cliente no lee el costo de los productos');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+
 select pruebas.ok((select count(*) from libro_ventas(current_date, current_date)) = 3, 'libro de ventas incluye las 3 facturas (también la anulada)');
 select pruebas.ok((select count(*) from bitacora where tabla = 'cobros' and accion = 'update') >= 1, 'la bitácora registra la anulación');
 select pruebas.ok((select count(*) from bitacora where tabla = 'configuracion_fiscal') >= 1, 'la bitácora registra cambios de datos fiscales');

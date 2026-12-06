@@ -44,7 +44,7 @@ export class ReportesController {
   @Get('reportes/ganancia-mensual')
   @Roles('administradora')
   async gananciaMensual(@Req() req: RequestConUsuario) {
-    return ok(await req.db.from('reporte_ganancia_mensual').select('*').order('mes', { ascending: false }).limit(12));
+    return ok(await req.db.rpc('ganancia_mensual', { p_meses: 12 }));
   }
 
   /** Datos de la pantalla de Inicio, según el rol. */
