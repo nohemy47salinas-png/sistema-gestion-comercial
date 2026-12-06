@@ -1,4 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
+
+const registro = new Logger('BaseDeDatos');
 import type { PostgrestError } from '@supabase/supabase-js';
 
 /** Convierte errores de la base de datos en mensajes claros. */
@@ -30,7 +32,11 @@ export function traducir(error: PostgrestError | { message: string; code?: strin
 
 /** Devuelve los datos o lanza un error 400 con mensaje en español. */
 export function ok<T>(res: { data: T; error: PostgrestError | null }): NonNullable<T> {
-  if (res.error) throw new BadRequestException(traducir(res.error));
+  if (res.error) {
+    // Queda en la ventana del backend para poder revisar qué falló (sin datos de clientes).
+    registro.error(`${res.error.code ?? ''} ${res.error.message}${res.error.hint ? ` · ${res.error.hint}` : ''}`);
+    throw new BadRequestException(traducir(res.error));
+  }
   return res.data as NonNullable<T>;
 }
 
