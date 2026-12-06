@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Store } from "lucide-react";
+import { ArrowRight, BarChart3, Boxes, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, ShoppingCart, Wallet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Aviso, Boton, Campo, Entrada } from "@/components/ui";
 
@@ -30,6 +30,7 @@ export default function Login() {
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [verClave, setVerClave] = useState(false);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -51,48 +52,75 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><Store className="size-6" /></span>
-          <span className="text-lg font-semibold">Bodega Rivera</span>
+    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-marca-800 via-marca-900 to-[#06122b] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="trama-puntos absolute inset-0" />
+        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-[26rem] rounded-full bg-marca-500/25 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-acento-600/20 blur-3xl" />
+        {/* Líneas de velocidad, como las del carrito del logo */}
+        <div aria-hidden className="pointer-events-none absolute right-0 top-1/2 flex -translate-y-1/2 flex-col items-end gap-4 opacity-25">
+          <span className="h-2 w-40 rounded-full bg-acento-500" /><span className="h-2 w-64 rounded-full bg-acento-500" /><span className="h-2 w-28 rounded-full bg-acento-500" />
         </div>
-        <div>
-          <h1 className="max-w-md text-4xl font-semibold leading-tight tracking-tight">Tu bodega, ordenada en un solo lugar.</h1>
-          <p className="mt-4 max-w-md text-emerald-50/90">Pedidos, cobros, cierre de caja, inventario, compras, personal y reportes, con permisos por rol.</p>
-          <ul className="mt-8 grid max-w-md grid-cols-2 gap-3 text-sm">
-            {["Punto de venta", "Cierre de caja", "Inventario al día", "Reportes de ganancia"].map((t) => (
-              <li key={t} className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 ring-1 ring-white/15">
-                <CheckCircle2 className="size-4 text-emerald-200" /> {t}
-              </li>
-            ))}
+
+        <p className="relative inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/15">
+          <ShieldCheck className="size-3.5 text-acento-300" /> Sistema de gestión comercial
+        </p>
+
+        <div className="relative animate-aparecer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-blanco.png" alt="Bodega Rivera · Tu Bodega de Confianza" className="w-full max-w-md drop-shadow-[0_12px_30px_rgba(0,0,0,0.35)]" />
+          <h1 className="mt-10 max-w-md text-3xl font-extrabold leading-tight tracking-tight xl:text-4xl">Tu bodega, ordenada en un solo lugar.</h1>
+          <p className="mt-3 max-w-md text-white/70">Pedidos, cobros, cierre de caja, inventario, compras, personal y reportes, con permisos por rol.</p>
+          <ul className="escalonado mt-8 grid max-w-md grid-cols-2 gap-3 text-sm">
+            {[["Punto de venta", ShoppingCart], ["Cierre de caja", Wallet], ["Inventario al día", Boxes], ["Reportes de ganancia", BarChart3]].map(([t, Icono]) => {
+              const I = Icono as typeof Boxes;
+              return (
+                <li key={t as string} className="flex items-center gap-2.5 rounded-xl bg-white/[0.07] px-3 py-2.5 font-medium ring-1 ring-white/10 backdrop-blur transition hover:bg-white/[0.12]">
+                  <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-acento-500 to-acento-700"><I className="size-4" /></span> {t as string}
+                </li>
+              );
+            })}
           </ul>
         </div>
-        <p className="text-xs text-emerald-100/70">Sistema de gestión comercial</p>
-        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-teal-400/10" />
+        <p className="relative text-xs text-white/45">Bodega Rivera · Tu Bodega de Confianza</p>
       </section>
 
-      <section className="flex items-center justify-center bg-white p-6 sm:p-12">
-        <form onSubmit={entrar} className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald-600 text-white"><Store className="size-5" /></span>
-            <span className="text-lg font-semibold">Bodega Rivera</span>
+      <section className="relative flex items-center justify-center overflow-hidden p-6 sm:p-12">
+        <span aria-hidden className="pointer-events-none absolute -right-32 -top-32 size-80 rounded-full bg-marca-200/40 blur-3xl lg:hidden" />
+        <form onSubmit={entrar} className="relative w-full max-w-sm animate-emerger">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-color.png" alt="Bodega Rivera · Tu Bodega de Confianza" className="mx-auto mb-8 w-56 lg:hidden" />
+          <div className="rounded-3xl border border-slate-200/70 bg-white/90 p-6 shadow-elevada backdrop-blur sm:p-8">
+            <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-marca-700 to-marca-950 shadow-lg shadow-marca-900/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/carrito-blanco.png" alt="" className="w-8" />
+            </span>
+            <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-marca-950">¡Hola de nuevo!</h2>
+            <p className="mt-1 text-sm text-slate-500">Entra con el correo y la contraseña que te dio la administradora.</p>
+            <div className="mt-7 space-y-4">
+              <Campo etiqueta="Correo">
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-marca-400" />
+                  <Entrada type="email" required autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="nombre@correo.com" className="pl-10" />
+                </div>
+              </Campo>
+              <Campo etiqueta="Contraseña">
+                <div className="relative">
+                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-marca-400" />
+                  <Entrada type={verClave ? "text" : "password"} required autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="••••••••" className="px-10" />
+                  <button type="button" onClick={() => setVerClave(!verClave)} aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-marca-50 hover:text-marca-700">
+                    {verClave ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </Campo>
+              {error && <Aviso>{error}</Aviso>}
+              <Boton type="submit" cargando={cargando} tamano="lg" className="w-full" icono={!cargando && <ArrowRight className="order-last size-5" />}>
+                {cargando ? "Entrando…" : "Entrar al sistema"}
+              </Boton>
+            </div>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight">Iniciar sesión</h2>
-          <p className="mt-1 text-sm text-slate-500">Entra con el correo y la contraseña que te dio la administradora.</p>
-          <div className="mt-8 space-y-4">
-            <Campo etiqueta="Correo">
-              <Entrada type="email" required autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="nombre@correo.com" />
-            </Campo>
-            <Campo etiqueta="Contraseña">
-              <Entrada type="password" required autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="••••••••" />
-            </Campo>
-            {error && <Aviso>{error}</Aviso>}
-            <Boton type="submit" cargando={cargando} tamano="lg" className="w-full">
-              {cargando ? "Entrando…" : "Entrar"}
-            </Boton>
-          </div>
+          <p className="mt-6 text-center text-xs text-slate-400">¿Olvidaste tu contraseña? Pídele a la administradora que la cambie.</p>
         </form>
       </section>
     </main>

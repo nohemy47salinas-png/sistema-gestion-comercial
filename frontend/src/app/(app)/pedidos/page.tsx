@@ -12,6 +12,16 @@ import {
 
 type Vista = "nuevo" | "lista";
 
+/** Color de la tarjeta del producto según su categoría (tonos de la marca). */
+const COLORES_CATEGORIA = [
+  "from-marca-600 to-marca-900",
+  "from-acento-500 to-acento-700",
+  "from-sky-500 to-marca-700",
+  "from-amber-400 to-orange-600",
+  "from-indigo-500 to-marca-800",
+  "from-rose-400 to-acento-700",
+];
+
 export default function Pedidos() {
   const [vista, setVista] = useState<Vista>("nuevo");
   const [pendientes, setPendientes] = useState<number | undefined>();
@@ -100,7 +110,7 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
   const panelCarrito = (
     <div className="flex h-full min-h-0 flex-col">
           <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
-            <h2 className="flex items-center gap-2 text-sm font-semibold"><ShoppingCart className="size-4 text-emerald-600" /> Pedido actual</h2>
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-marca-950"><span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-marca-700 to-marca-950 text-white"><ShoppingCart className="size-4" /></span> Pedido actual</h2>
             <div className="flex items-center gap-1">
               {lineas.length > 0 && <button onClick={() => setCarrito(new Map())} className="rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:text-red-600">Vaciar</button>}
               <button onClick={() => setVerCarrito(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 md:hidden" aria-label="Cerrar"><X className="size-5" /></button>
@@ -120,10 +130,10 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
           ) : (
             <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
               {lineas.map((l) => (
-                <li key={l.p.id} className="px-4 py-3">
+                <li key={l.p.id} className="animate-aparecer px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{l.p.nombre}</p>
+                      <p className="truncate text-sm font-semibold text-marca-950">{l.p.nombre}</p>
                       <p className="tabular text-xs text-slate-500">
                         {lempiras(l.precio)} c/u {l.mayor && <Etiqueta tono="azul">Por mayor</Etiqueta>}{l.oferta && <Etiqueta tono="violeta">Oferta</Etiqueta>}
                       </p>
@@ -131,10 +141,10 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
                     <p className="tabular text-sm font-semibold">{lempiras(l.subtotal)}</p>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <button onClick={() => cambiar(l.p.id, l.cantidad - 1)} aria-label={`Quitar uno de ${l.p.nombre}`} className="grid size-10 place-items-center rounded-lg bg-slate-100 sm:size-8 text-slate-600 hover:bg-slate-200"><Minus className="size-4" /></button>
+                    <button onClick={() => cambiar(l.p.id, l.cantidad - 1)} aria-label={`Quitar uno de ${l.p.nombre}`} className="grid size-10 place-items-center rounded-lg bg-marca-50 text-marca-800 transition hover:bg-marca-100 active:scale-90 sm:size-8"><Minus className="size-4" /></button>
                     <input aria-label={`Cantidad de ${l.p.nombre}`} value={l.cantidad} onChange={(e) => cambiar(l.p.id, Number(e.target.value))} inputMode="numeric"
-                      className="tabular w-14 rounded-lg border border-slate-200 py-2 text-center text-base sm:py-1.5 sm:text-sm" />
-                    <button onClick={() => cambiar(l.p.id, l.cantidad + 1)} aria-label={`Agregar uno de ${l.p.nombre}`} disabled={l.cantidad >= existencia(l.p)} className="grid size-10 place-items-center rounded-lg bg-emerald-600 sm:size-8 text-white hover:bg-emerald-700 disabled:opacity-40"><Plus className="size-4" /></button>
+                      className="tabular w-14 rounded-lg border border-slate-200 py-2 text-center text-base font-semibold text-marca-950 focus:border-marca-500 focus:outline-none sm:py-1.5 sm:text-sm" />
+                    <button onClick={() => cambiar(l.p.id, l.cantidad + 1)} aria-label={`Agregar uno de ${l.p.nombre}`} disabled={l.cantidad >= existencia(l.p)} className="grid size-10 place-items-center rounded-lg bg-gradient-to-b from-marca-700 to-marca-900 text-white shadow-sm transition hover:brightness-110 active:scale-90 disabled:opacity-40 sm:size-8"><Plus className="size-4" /></button>
                     {!l.mayor && !l.oferta && l.p.cantidad_minima_mayor - l.cantidad <= 3 && (
                       <span className="text-[11px] text-sky-700">+{l.p.cantidad_minima_mayor - l.cantidad} para precio mayor</span>
                     )}
@@ -145,14 +155,14 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
             </ul>
           )}
 
-          <div className="shrink-0 space-y-3 border-t border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+          <div className="shrink-0 space-y-3 border-t border-slate-100 bg-gradient-to-b from-marca-50/40 to-marca-50 p-4 sm:p-5">
             <div className="flex justify-between text-sm text-slate-500"><span>Productos</span><span className="tabular">{unidades} unidades</span></div>
             <div className="flex items-baseline justify-between">
-              <span className="text-base font-semibold">Total</span>
-              <span className="tabular text-2xl font-semibold text-emerald-700">{lempiras(total)}</span>
+              <span className="text-base font-bold text-marca-950">Total</span>
+              <span className="tabular text-[28px] font-extrabold tracking-tight text-marca-900">{lempiras(total)}</span>
             </div>
             {error && <Aviso onCerrar={() => setError("")}>{error}</Aviso>}
-            <Boton tamano="lg" className="w-full" disabled={lineas.length === 0} cargando={guardando} onClick={registrar}>
+            <Boton tamano="lg" variante="acento" className="w-full" disabled={lineas.length === 0} cargando={guardando} onClick={registrar}>
               Registrar pedido y enviar a caja
             </Boton>
             <p className="text-center text-xs text-slate-500">El inventario se descuenta cuando caja cobra el pedido.</p>
@@ -177,8 +187,8 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
           <div className="flex gap-2 overflow-x-auto pb-1">
             {[{ id: "todas" as const, nombre: "Todos" }, ...categorias].map((c) => (
               <button key={c.id} onClick={() => setCategoria(c.id)}
-                className={cx("whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition sm:py-1.5",
-                  categoria === c.id ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>
+                className={cx("whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition duration-200 sm:py-1.5",
+                  categoria === c.id ? "bg-gradient-to-b from-marca-700 to-marca-900 text-white shadow-md shadow-marca-900/25" : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-marca-50 hover:text-marca-900 hover:ring-marca-200")}>
                 {c.nombre}
               </button>
             ))}
@@ -194,15 +204,16 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
               const enCarrito = carrito.get(p.id) ?? 0;
               return (
                 <button key={p.id} disabled={hay <= 0} onClick={() => cambiar(p.id, enCarrito + 1)} aria-label={`${p.nombre}, ${lempiras(p.precio_individual)}, ${hay <= 0 ? "agotado" : `${hay} disponibles`}`}
-                  className={cx("group relative flex flex-col overflow-hidden rounded-xl border text-left transition active:scale-[0.98]",
-                    enCarrito ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-slate-200 hover:border-emerald-300 hover:shadow-md",
+                  className={cx("group relative flex flex-col overflow-hidden rounded-2xl border bg-white text-left transition duration-200 active:scale-[0.97]",
+                    enCarrito ? "border-marca-600 shadow-lg shadow-marca-900/15 ring-2 ring-marca-600/25" : "border-slate-200/80 hover:-translate-y-0.5 hover:border-marca-300 hover:shadow-elevada",
                     hay <= 0 && "cursor-not-allowed opacity-50")}>
-                  <div className="flex h-14 items-center sm:h-20 justify-center bg-gradient-to-br from-emerald-50 to-teal-100 text-2xl font-semibold text-emerald-700/70">
-                    {p.nombre.slice(0, 2).toUpperCase()}
+                  <div className={cx("relative flex h-14 items-center justify-center overflow-hidden bg-gradient-to-br sm:h-20", COLORES_CATEGORIA[(p.categoria_id ?? 0) % COLORES_CATEGORIA.length])}>
+                    <span aria-hidden className="absolute -right-4 -top-4 size-16 rounded-full bg-white/15 transition-transform duration-500 group-hover:scale-150" />
+                    <span className="relative text-2xl font-extrabold tracking-tight text-white drop-shadow-sm transition-transform duration-300 group-hover:scale-110">{p.nombre.slice(0, 2).toUpperCase()}</span>
                   </div>
                   <div className="flex flex-1 flex-col p-3">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug text-slate-800">{p.nombre}</p>
-                    <p className="tabular mt-1 text-base font-semibold text-slate-900">{lempiras(p.precio_individual)}</p>
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800">{p.nombre}</p>
+                    <p className="tabular mt-1 text-lg font-extrabold text-marca-900">{lempiras(p.precio_individual)}</p>
                     <p className="tabular text-[11px] text-slate-600">Mayor {lempiras(p.precio_mayor)} desde {p.cantidad_minima_mayor}</p>
                     {ofertaVigente(p, hoy()) && <p className="tabular text-[11px] font-semibold text-violet-700">Oferta {lempiras(p.precio_oferta)}</p>}
                     <p className={cx("mt-1.5 text-[11px] font-medium", hay <= 0 ? "text-red-600" : hay <= p.stock_minimo ? "text-amber-700" : "text-slate-600")}>
@@ -213,7 +224,7 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
                     {hay <= 0 && !p.equivalente && !p.proxima_llegada && <p className="text-[11px] text-slate-500">Sin fecha de llegada</p>}
                   </div>
                   {enCarrito > 0 && (
-                    <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-emerald-600 text-xs font-semibold text-white">{enCarrito}</span>
+                    <span key={enCarrito} className="absolute right-2 top-2 grid size-7 animate-emerger place-items-center rounded-full bg-acento-600 text-xs font-bold text-white shadow-md shadow-acento-900/30 ring-2 ring-white">{enCarrito}</span>
                   )}
                 </button>
               );
@@ -223,19 +234,19 @@ function PuntoDeVenta({ onRegistrado }: { onRegistrado: () => void }) {
       </Tarjeta>
 
       {/* Carrito: columna fija en tablet y computadora */}
-      <div className="hidden md:sticky md:top-[4.5rem] md:block md:h-[calc(100dvh-6rem)] md:self-start xl:top-6 xl:h-[calc(100dvh-3rem)]">
-        <section className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">{panelCarrito}</section>
+      <div className="hidden md:sticky md:top-[4.5rem] md:block md:h-[calc(100dvh-6rem)] md:self-start xl:top-[5.75rem] xl:h-[calc(100dvh-7rem)]">
+        <section className="h-full overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-elevada">{panelCarrito}</section>
       </div>
 
       {/* Carrito en celular: barra abajo y panel deslizable */}
       <button onClick={() => setVerCarrito(true)}
-        className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-xl bg-emerald-600 px-4 py-3.5 text-white shadow-lg shadow-emerald-900/20 md:hidden">
-        <span className="flex items-center gap-2 font-medium"><ShoppingCart className="size-5" /> Ver pedido · {unidades}</span>
-        <span className="tabular text-lg font-semibold">{lempiras(total)}</span>
+        className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-2xl bg-gradient-to-r from-marca-800 to-marca-950 px-4 py-3.5 text-white shadow-xl shadow-marca-950/30 ring-1 ring-white/10 transition active:scale-[0.98] md:hidden">
+        <span className="flex items-center gap-2.5 font-semibold"><span className="relative"><ShoppingCart className="size-5" />{unidades > 0 && <span key={unidades} className="absolute -right-2.5 -top-2.5 grid size-5 animate-emerger place-items-center rounded-full bg-acento-600 text-[10px] font-bold ring-2 ring-marca-900">{unidades}</span>}</span> Ver pedido</span>
+        <span className="tabular text-lg font-extrabold">{lempiras(total)}</span>
       </button>
       {verCarrito && (
-        <div className="fixed inset-0 z-40 flex items-end bg-slate-900/40 md:hidden" onClick={(e) => e.target === e.currentTarget && setVerCarrito(false)}>
-          <section className="h-[88dvh] w-full overflow-hidden rounded-t-2xl bg-white shadow-2xl">{panelCarrito}</section>
+        <div className="fixed inset-0 z-40 flex animate-desvanecer items-end bg-marca-950/50 backdrop-blur-sm md:hidden" onClick={(e) => e.target === e.currentTarget && setVerCarrito(false)}>
+          <section className="h-[88dvh] w-full animate-subir overflow-hidden rounded-t-3xl bg-white shadow-2xl">{panelCarrito}</section>
         </div>
       )}
 
@@ -303,8 +314,8 @@ function ListaPedidos({ onPendientes }: { onPendientes: (n: number) => void }) {
         <Tabla columnas={["Pedido", "Cliente", "Productos", "Total", "Estado", "Fecha", "Atendió", ""]}
           vacio={pedidos.length === 0 && <Vacio titulo="No hay pedidos" />}>
           {pedidos.map((p) => (
-            <tr key={p.id} className="hover:bg-slate-50">
-              <Td className="font-medium">#{p.numero}</Td>
+            <tr key={p.id}>
+              <Td className="font-bold text-marca-900">#{p.numero}</Td>
               <Td>{nombreCliente(p)}</Td>
               <Td className="text-slate-500">{p.pedido_detalle.length} productos</Td>
               <Td className="tabular font-medium">{lempiras(p.total)}</Td>
@@ -338,9 +349,9 @@ function BuscarCliente({ clientes, valor, onCambio }: { clientes: Cliente[]; val
   const lista = t ? clientes.filter((c) => `${c.nombre} ${c.telefono ?? ""} ${c.rtn ?? ""}`.toLowerCase().includes(t)).slice(0, 8) : [];
   if (elegido) {
     return (
-      <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm ring-1 ring-emerald-200">
+      <div className="flex min-w-0 flex-1 animate-emerger items-center justify-between gap-2 rounded-xl bg-marca-50 px-3 py-2 text-sm text-marca-950 ring-1 ring-marca-200">
         <span className="truncate"><b>{elegido.nombre}</b>{elegido.rtn ? ` · RTN ${elegido.rtn}` : ""}</span>
-        <button onClick={() => onCambio("")} className="shrink-0 text-xs font-medium text-emerald-800 hover:underline">Cambiar</button>
+        <button onClick={() => onCambio("")} className="shrink-0 text-xs font-semibold text-acento-600 hover:underline">Cambiar</button>
       </div>
     );
   }
@@ -350,11 +361,11 @@ function BuscarCliente({ clientes, valor, onCambio }: { clientes: Cliente[]; val
         onBlur={() => setTimeout(() => setAbierto(false), 150)} placeholder="Buscar cliente (o dejar consumidor final)"
         role="combobox" aria-expanded={abierto && lista.length > 0} aria-label="Buscar cliente" />
       {abierto && lista.length > 0 && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+        <ul role="listbox" className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 animate-emerger overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-elevada">
           {lista.map((c) => (
             <li key={c.id} role="option" aria-selected={false}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onCambio(String(c.id)); setQ(""); setAbierto(false); }}
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
+                className="block w-full px-3 py-2 text-left text-sm transition hover:bg-marca-50">
                 <span className="font-medium">{c.nombre}</span>
                 <span className="block text-xs text-slate-500">{[c.telefono, c.rtn && `RTN ${c.rtn}`].filter(Boolean).join(" · ")}</span>
               </button>
