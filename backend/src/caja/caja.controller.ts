@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
+import { COLUMNAS_LINEA_PEDIDO } from '../comun/columnas.js';
 import { dineroOpcional, fechaValida, ok, soloDigitos, texto } from '../comun/util.js';
 
 const FORMAS = ['efectivo', 'transferencia', 'tarjeta'];
@@ -8,7 +9,7 @@ const FORMAS = ['efectivo', 'transferencia', 'tarjeta'];
 export const FACTURA =
   '*, personal!cobros_cajera_id_fkey(nombre), anulador:personal!cobros_anulado_por_fkey(nombre), ' +
   'pedidos(numero, cliente_nombre, creado_en, clientes(nombre, rtn, telefono), personal(nombre), ' +
-  'pedido_detalle(*, productos(codigo, nombre, unidad))), devoluciones(id, total, motivo, creado_en, reingresa)';
+  `pedido_detalle(${COLUMNAS_LINEA_PEDIDO}, productos(codigo, nombre, unidad))), devoluciones(id, total, motivo, creado_en, reingresa)`;
 
 const CIERRE =
   '*, cajera:personal!cierres_caja_cajera_id_fkey(nombre), revisor:personal!cierres_caja_revisado_por_fkey(nombre)';

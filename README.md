@@ -37,6 +37,7 @@ Necesitas Node.js 22 o más reciente y una cuenta de Supabase.
    3. `20261205000000_modulos_completos.sql`
    4. `20261206000000_auditoria_tipos.sql`
    5. `20261206000100_auditoria_correcciones.sql`
+   6. `20261207000000_hora_honduras.sql`
 
    Con la CLI de Supabase también puedes correr `supabase db push`.
 3. En **Authentication > Users**, crea tu usuario (correo y contraseña).
@@ -74,6 +75,10 @@ Inicia sesión con tu usuario y verás el **Inicio**. Desde **Personal y accesos
 1. **Facturación (CAI)**: llena el RTN, la dirección y el correo de la bodega, y registra el CAI y el rango que te dio el SAR. Sin esto la caja no deja facturar.
 2. **Productos**: indica en cada producto si es exento o paga ISV 15 % / 18 %, y su costo (para calcular la ganancia).
 3. **Caja**: cada cajera abre su caja con el fondo inicial antes de cobrar, y la cierra al final del día contando el efectivo.
+
+## Publicar en internet, respaldos y seguridad
+
+Sigue [docs/publicar_y_proteger.md](docs/publicar_y_proteger.md): clave secreta nueva, protección de contraseñas, dónde publicar, respaldo diario cifrado y revisión mensual.
 
 ## Pruebas
 

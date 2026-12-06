@@ -1,8 +1,9 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, Roles, type RequestConUsuario } from '../auth/auth.guard.js';
+import { COLUMNAS_LINEA_PEDIDO } from '../comun/columnas.js';
 import { documentos, fechaValida, hoy, ok, requerido, texto } from '../comun/util.js';
 
-const DETALLE = '*, clientes(nombre, telefono, rtn), personal(nombre), pedido_detalle(*, productos(codigo, nombre, unidad)), cobros(id, factura, forma_pago, cobrado_en, estado)';
+const DETALLE = `*, clientes(nombre, telefono, rtn), personal(nombre), pedido_detalle(${COLUMNAS_LINEA_PEDIDO}, productos(codigo, nombre, unidad)), cobros(id, factura, forma_pago, cobrado_en, estado)`;
 const ESTADOS = ['pendiente', 'cobrado', 'cancelado', 'anulado'];
 
 /** Proceso 4: Gestionar pedidos y ventas. */
