@@ -49,9 +49,16 @@ export class ProductosController {
   /** 1.2 Consultar catálogo (todos los roles lo consultan). */
   @Get()
   async listar(@Req() req: RequestConUsuario) {
-    const productos = ok(await req.db.from('productos')
-      .select(`${COLUMNAS_PRODUCTO}, existencias(cantidad), categorias(nombre), equivalente:productos!productos_equivalente_id_fkey(id, nombre)`)
+    const lista = ok(await req.db.from('productos')
+      .select(`${COLUMNAS_PRODUCTO}, existencias(cantidad), categorias(nombre)`)
       .order('nombre'));
+    // El producto equivalente se arma aquí con la misma lista (Supabase no resuelve la relación de la tabla consigo misma).
+    const nombres = new Map(lista.map((p) => [Number(p.id), String(p.nombre)]));
+    const productos = lista.map((p) => ({
+      ...p,
+      equivalente: p.equivalente_id && nombres.has(Number(p.equivalente_id))
+        ? { id: Number(p.equivalente_id), nombre: nombres.get(Number(p.equivalente_id))! } : null,
+    }));
     // El costo solo lo ve la administradora (la base lo oculta a los demás roles).
     return req.perfil.rol === 'administradora' ? conCosto(req, productos) : productos;
   }
