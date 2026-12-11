@@ -3,6 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 /**
+ * Quita comillas y TODOS los espacios o saltos de línea: al pegar una clave en Render o en .env
+ * a veces se cuela un espacio en medio, y entonces Supabase rechaza la solicitud.
+ */
+export function limpiarValor(valor: string | undefined): string {
+  return (valor ?? '').replace(/\s+/g, '').replace(/^["']|["']$/g, '');
+}
+
+/**
  * Crea clientes de Supabase.
  * - forUser(): actúa como el usuario conectado, así los permisos por rol
  *   (Row Level Security) se aplican en la base de datos.
@@ -17,7 +25,7 @@ export class SupabaseService implements OnModuleInit {
   constructor(private readonly config: ConfigService) {}
 
   get url(): string {
-    const raw = (this.config.get<string>('SUPABASE_URL') ?? '').trim().replace(/^["']|["']$/g, '');
+    const raw = limpiarValor(this.config.get<string>('SUPABASE_URL'));
     try {
       return new URL(raw).origin; // quita /rest/v1 o barras de más si se pegaron por error
     } catch {
@@ -26,11 +34,11 @@ export class SupabaseService implements OnModuleInit {
   }
 
   private get anonKey(): string {
-    return (this.config.get<string>('SUPABASE_ANON_KEY') ?? '').trim().replace(/^["']|["']$/g, '');
+    return limpiarValor(this.config.get<string>('SUPABASE_ANON_KEY'));
   }
 
   private get serviceKey(): string {
-    return (this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim().replace(/^["']|["']$/g, '');
+    return limpiarValor(this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY'));
   }
 
   /** Revisa al arrancar que backend/.env esté bien y que Supabase responda. */
